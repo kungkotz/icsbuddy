@@ -185,7 +185,7 @@
 <header>
   <h1>Schedule → ICS</h1>
   <p>Convert your Altéa roster (.txt) or export (.csv) to a calendar file</p>
-  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-08-20b</b> · <span style="color:var(--success)">AFS/annotation hours</span></p>
+  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-01</b> · <span style="color:var(--success)">shift code letter</span></p>
 </header>
 
 <div class="card">
@@ -655,11 +655,11 @@ function parseAltea(raw) {
       return;
     }
     for (const shiftStr of shiftToks) {
-      const tm = shiftStr.match(/^(\d{2})(\d{2})-(\d{2})(\d{2})[A-Z]?$/);
+      const tm = shiftStr.match(/^(\d{2})(\d{2})-(\d{2})(\d{2})([A-Z]?)$/);
       if (!tm) continue;
       const start = `${tm[1]}:${tm[2]}`, end = `${tm[3]}:${tm[4]}`;
       let type, summary;
-      const timeLabel = `${tm[1]}${tm[2]}-${tm[3]}${tm[4]}`;
+      const timeLabel = `${tm[1]}${tm[2]}-${tm[3]}${tm[4]}${tm[5] || ''}`;   // keep roster code letter (G/K/F…)
       if (hasByt) {
         const colleague = bytCode(tokens) || colleagueMap[dateStr];
         type    = 'extra-colleague';
@@ -883,7 +883,7 @@ function generateICS(events) {
   const pad2 = n => String(n).padStart(2,'0');
   const localStamp = (iso, h, m) => iso.replace(/-/g,'') + 'T' + pad2(h) + pad2(m) + '00';
 
-  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-08-20b//EN',
+  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-01//EN',
     'CALSCALE:GREGORIAN','METHOD:PUBLISH',`X-WR-CALNAME:${CAL_NAME}`,`X-WR-TIMEZONE:${TZ}`
   ].join('\r\n') + '\r\n';
 
