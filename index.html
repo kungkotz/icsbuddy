@@ -8,7 +8,7 @@
 <meta http-equiv="Expires" content="0">
 <title>Schedule → ICS Converter</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
   :root {
     --bg: #f4f5f7;
@@ -21,6 +21,7 @@
     --muted: #8a90a0;
     --mono: 'DM Mono', monospace;
     --sans: 'Syne', sans-serif;
+    --num: 'Inter', system-ui, sans-serif;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -120,7 +121,7 @@
     background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px;
   }
   .stat-box .stat-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
-  .stat-box .stat-value { font-family: var(--sans); font-weight: 700; font-size: 1.15rem; color: var(--text); }
+  .stat-box .stat-value { font-family: var(--num); font-variant-numeric: lining-nums tabular-nums; font-weight: 700; font-size: 1.15rem; color: var(--text); }
   .stat-box .stat-sub   { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
   .stat-box { --tone: var(--accent); }
   .stat-box.purple  { --tone: var(--accent2); }
@@ -128,8 +129,8 @@
   .stat-box.warn    { --tone: #b07a17; }
   @media (prefers-color-scheme: dark) { .stat-box.warn { --tone: #e0a23a; } }
   .stat-box .stat-label { color: var(--tone); }
-  .stat-box .stat-hours { font-family: var(--sans); font-weight: 700; font-size: 1.15rem; color: var(--tone); margin-top: 2px; }
-  .stat-box .stat-sub   { color: color-mix(in srgb, var(--tone) 65%, var(--text)); }
+  .stat-box .stat-hours { font-family: var(--num); font-variant-numeric: lining-nums tabular-nums; font-weight: 700; font-size: 1.15rem; color: var(--tone); margin-top: 2px; }
+  .stat-box .stat-sub   { font-family: var(--num); color: color-mix(in srgb, var(--tone) 65%, var(--text)); }
   .stat-row { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   .stat-row > * + * { padding-left: 12px; border-left: 1px solid color-mix(in srgb, var(--tone) 40%, transparent); }
   .stat-row .stat-hours { margin-top: 0; }
@@ -141,7 +142,7 @@
     .stat-row { flex-direction: column; gap: 2px; }
     .stat-row > * + * { border-left: 0; padding-left: 0; }
   }
-  .stat-box .stat-note  { font-size: 0.8rem; font-weight: 400; color: color-mix(in srgb, var(--tone) 65%, var(--text)); }
+  .stat-box .stat-note  { font-family: var(--num); font-size: 0.8rem; font-weight: 400; color: color-mix(in srgb, var(--tone) 65%, var(--text)); }
   .stat-box.accent  { border-color: rgba(79,142,247,0.4); }
   .stat-box.success { border-color: rgba(45,184,122,0.4); }
   .stat-box.warn    { border-color: rgba(247,179,79,0.4); }
@@ -205,7 +206,7 @@
 <header>
   <h1>Schedule → ICS</h1>
   <p>Convert your Altéa roster (.txt) or export (.csv) to a calendar file</p>
-  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-16e</b> · <span style="color:var(--success)">tiles</span></p>
+  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-16f</b> · <span style="color:var(--success)">tile font</span></p>
 </header>
 
 <div class="card">
@@ -902,7 +903,7 @@ function generateICS(events) {
   const pad2 = n => String(n).padStart(2,'0');
   const localStamp = (iso, h, m) => iso.replace(/-/g,'') + 'T' + pad2(h) + pad2(m) + '00';
 
-  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-16e//EN',
+  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-16f//EN',
     'CALSCALE:GREGORIAN','METHOD:PUBLISH',`X-WR-CALNAME:${CAL_NAME}`,`X-WR-TIMEZONE:${TZ}`
   ].join('\r\n') + '\r\n';
 
