@@ -18,6 +18,7 @@
   @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
   :root {
+    color-scheme: light;
     --bg: #f4f5f7;
     --surface: #ffffff;
     --border: #dde0e8;
@@ -33,6 +34,7 @@
 
   @media (prefers-color-scheme: dark) {
     :root {
+      color-scheme: dark;
       --bg: #0d0f14;
       --surface: #161920;
       --border: #252830;
@@ -223,6 +225,7 @@
     background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 10px 11px;
     font-family: var(--num); font-size: 0.95rem; color: var(--text); text-transform: none; letter-spacing: 0; width: 100%; min-width: 0;
   }
+  .fld input::-webkit-calendar-picker-indicator { opacity: 0.85; cursor: pointer; }
   .fld input:focus, .fld select:focus, .more textarea:focus { outline: none; border-color: var(--accent); }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
   .chip { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 999px; padding: 8px 14px; font-family: var(--num); font-size: 0.82rem; cursor: pointer; }
@@ -410,9 +413,10 @@
   <div class="card">
     <div class="card-h"><h2>Log a shift</h2><button class="link-btn" id="lg-clear">Clear form</button></div>
     <div class="form-grid">
-      <label class="fld fld-wide">Date<input type="date" id="lg-date"></label>
-      <label class="fld">From<input type="time" id="lg-start" step="300"></label>
-      <label class="fld">To<input type="time" id="lg-end" step="300"></label>
+      <label class="fld">Start date<input type="date" id="lg-date"></label>
+      <label class="fld">Start time<input type="time" id="lg-start" step="300"></label>
+      <label class="fld">End date<input type="date" id="lg-enddate"></label>
+      <label class="fld">End time<input type="time" id="lg-end" step="300"></label>
     </div>
     <div class="chips" id="lg-type">
       <button type="button" class="chip on" data-v="extra">Extra shift</button>
@@ -1599,7 +1603,7 @@ if (typeof module !== 'undefined') module.exports = PE;
   // ── shift log ──
   let lgType = 'extra';
   const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-  $('lg-date').value = tomorrow();
+  $('lg-date').value = tomorrow(); $('lg-enddate').value = tomorrow();
   document.querySelectorAll('#lg-type .chip').forEach(c => c.addEventListener('click', () => {
     lgType = c.dataset.v;
     document.querySelectorAll('#lg-type .chip').forEach(x => x.classList.toggle('on', x === c));
@@ -1607,19 +1611,40 @@ if (typeof module !== 'undefined') module.exports = PE;
     if (lgType === 'give') prefillPlanned();
     renderPreview();
   }));
-  ['lg-date','lg-start','lg-end','lg-code'].forEach(id => $(id).addEventListener('input', () => { if (id === 'lg-date' && lgType === 'give') prefillPlanned(); renderPreview(); }));
+  function syncEndDate() {
+    const d = $('lg-date').value, a = $('lg-start').value, b = $('lg-end').value;
+    if (!d) return;
+    $('lg-enddate').value = a && b && b <= a ? addDays(d, 1) : d;
+  }
+  ['lg-date','lg-start','lg-end','lg-code'].forEach(id => $(id).addEventListener('input', () => {
+    if (id === 'lg-date' && lgType === 'give') prefillPlanned();
+    if (id !== 'lg-code') syncEndDate();
+    renderPreview();
+  }));
+  $('lg-enddate').addEventListener('input', renderPreview);
+  // Problem with the dates/times, or '' if fine (a shift is over 0h and at most 24h)
+  function timeProblem(s) {
+    if (!s.start || !s.end || !s.endDate) return '';
+    const mins = (Date.parse(s.endDate + 'T' + s.end + ':00Z') - Date.parse(s.date + 'T' + s.start + ':00Z')) / 60000;
+    if (mins <= 0) return 'The shift ends before it starts. Check the end date.';
+    if (mins > 1440) return 'That\'s longer than 24 hours. Check the end date.';
+    return '';
+  }
 
+  // Planned day from any roster of that month: original first, then payroll, then the worked one
   function plannedFor(date) {
     const r = rosters[date.slice(0, 7)];
-    if (!r || !r.orig) return null;
-    const d = PE.dayInfo(PE.parseDays(r.orig).days[date]);
-    return d;
+    if (!r) return null;
+    if (r.orig) return PE.dayInfo(PE.parseDays(r.orig).days[date]);
+    if (r.payroll) return PE.dayInfo(PE.parsePayroll(r.payroll).orig[date]);
+    if (r.act) return PE.dayInfo(PE.parseDays(r.act).days[date]);
+    return null;
   }
   function prefillPlanned() {
     const d = plannedFor($('lg-date').value || '');
     if (d && d.main.length) {
       const [s, e] = d.main[0], f = m => `${String(Math.floor(m % 1440 / 60)).padStart(2,'0')}:${String(m % 60).padStart(2,'0')}`;
-      $('lg-start').value = f(s); $('lg-end').value = f(e);
+      $('lg-start').value = f(s); $('lg-end').value = f(e); syncEndDate();
     }
   }
 
@@ -1641,27 +1666,47 @@ if (typeof module !== 'undefined') module.exports = PE;
   }
 
   function current() {
-    return { id: Date.now().toString(36), date: $('lg-date').value, start: $('lg-start').value, end: $('lg-end').value,
+    return { id: Date.now().toString(36), date: $('lg-date').value, endDate: $('lg-enddate').value || $('lg-date').value, start: $('lg-start').value, end: $('lg-end').value,
       type: lgType, code: ($('lg-code').value || '').trim().toUpperCase(), note: $('lg-note').value.trim(), created: new Date().toISOString() };
   }
   function renderPreview() {
     const s = current(), el = $('lg-preview');
     if (!s.date || ((!s.start || !s.end) && s.type !== 'give')) { el.innerHTML = '<span class="hint" style="margin:0">Pick a date and times to see what it pays.</span>'; return; }
+    const tp = timeProblem(s);
+    if (tp) { el.innerHTML = `<span class="bad">${tp}</span>`; return; }
     const c = classify(s);
+    const night = s.endDate && s.endDate !== s.date ? `<span class="hint" style="display:block;margin:0 0 4px">Overnight: ends ${dayLabel(s.endDate)} at ${esc(s.end)}</span>` : '';
     if (c.amount == null) {
-      el.innerHTML = `<b>${esc(c.label)}</b><br><span class="warn">No original roster for ${esc(PE.monthName(s.date.slice(0,7)))} on this device</span>, so I can't tell if it's a Fridag (OT2) or a free day (OT1). Add it under Pay → Rosters.<br>≈ ${kr(c.len * rates.ot1)}–${kr(c.len * rates.ot2)} kr on the <b>${esc(c.payMonth)}</b> payslip.`;
+      const mName = PE.monthName(s.date.slice(0, 7)), mOnly = mName.split(' ')[0];
+      const have = Object.keys(rosters).sort().map(k => PE.monthName(k).split(' ')[0]);
+      el.innerHTML = night + `<b>${esc(c.label)}</b> · ≈ ${kr(c.len * rates.ot1)}–${kr(c.len * rates.ot2)} kr on the <b>${esc(c.payMonth)}</b> payslip
+        <div class="up-row" style="margin-top:10px"><div><div class="t">Add your ${esc(mOnly)} roster</div>
+        <div class="d">This shift is in ${esc(mName)}${have.length ? `, and I only have ${esc(have.join(' and '))}` : ''}. With it I can tell if the day is a Fridag (OT2) or a free day (OT1).</div></div>
+        <label class="up-btn">Upload<input type="file" accept=".txt,.rtf,.doc" id="lg-up"></label></div>`;
+      $('lg-up').addEventListener('change', () => {
+        const f = $('lg-up').files[0]; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = e => {
+          const raw = e.target.result, key = saveRoster(raw, PE.isPayroll(raw) ? 'payroll' : 'orig', f.name);
+          renderRosters(); renderPreview(); renderLog();
+          if (key && key !== s.date.slice(0, 7)) el.insertAdjacentHTML('beforeend', `<div class="status error show">That roster is for ${esc(PE.monthName(key))}. This shift is in ${esc(mName)}.</div>`);
+          if (!key) el.insertAdjacentHTML('beforeend', '<div class="status error show">I couldn\'t find a month in that file.</div>');
+        };
+        rd.readAsText(f, 'latin1');
+      });
     } else {
-      el.innerHTML = `<b>${esc(c.label)}</b> · ${c.amount < 0 ? '−' : '≈ '}${kr(Math.abs(c.amount))} kr before tax<br>Shows up on the <b>${esc(c.payMonth)}</b> payslip.`;
+      el.innerHTML = night + `<b>${esc(c.label)}</b> · ${c.amount < 0 ? '−' : '≈ '}${kr(Math.abs(c.amount))} kr before tax<br>Shows up on the <b>${esc(c.payMonth)}</b> payslip.`;
     }
   }
 
   function addLog(andCal) {
     const s = current(), st = $('lg-status');
-    if (!s.date || (s.type !== 'give' && (!s.start || !s.end))) { st.className = 'status error show'; st.textContent = 'Add a date, a start and an end time.'; return; }
+    if (!s.date || (s.type !== 'give' && (!s.start || !s.end))) { st.className = 'status error show'; st.textContent = 'Add a start date, a start time and an end time.'; return; }
+    const tp = timeProblem(s); if (tp) { st.className = 'status error show'; st.textContent = tp; return; }
     log.push(s); log.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
     const ok = store.set('log', log);
     st.className = 'status success show';
-    st.textContent = ok ? `Saved ${dayLabel(s.date)} ${s.start || ''}${s.end ? '–' + s.end : ''}.` : 'Saved for now, but this browser won\'t keep it after you close the page.';
+    st.textContent = ok ? `Saved ${spanLabel(s)}.` : 'Saved for now, but this browser won\'t keep it after you close the page.';
     if (andCal && s.type !== 'give') downloadShift(s);
     $('lg-note').value = '';
     renderLog();
@@ -1669,6 +1714,11 @@ if (typeof module !== 'undefined') module.exports = PE;
   $('lg-save').addEventListener('click', () => addLog(false));
   $('lg-save-cal').addEventListener('click', () => addLog(true));
 
+  function spanLabel(s) {
+    if (!s.start) return dayLabel(s.date);
+    const ed = s.endDate || (s.end && s.end <= s.start ? addDays(s.date, 1) : s.date);
+    return ed !== s.date ? `${dayLabel(s.date)} ${s.start} – ${dayLabel(ed)} ${s.end}` : `${dayLabel(s.date)} ${s.start}–${s.end}`;
+  }
   function onRoster(s) {
     const r = rosters[s.date.slice(0, 7)];
     if (!r || !r.act) return null;
@@ -1695,7 +1745,7 @@ if (typeof module !== 'undefined') module.exports = PE;
           const c = classify(s), on = onRoster(s);
           const status = on == null ? '' : on ? '<span class="ok">✓ on roster</span>' : '<span class="warn">not on roster yet</span>';
           const typ = s.type === 'extra' ? 'Extra' : s.type === 'take' ? `Swap in${s.code ? ' · ' + esc(s.code) : ''}` : `Swap out${s.code ? ' · ' + esc(s.code) : ''}`;
-          return `<div class="lg-row"><div class="when">${dayLabel(s.date)} ${esc(s.start || '')}${s.end ? '–' + esc(s.end) : ''} <span class="badge badge-${c.cls || 'shift'}">${esc(c.label)}</span></div>
+          return `<div class="lg-row"><div class="when">${esc(spanLabel(s))} <span class="badge badge-${c.cls || 'shift'}">${esc(c.label)}</span></div>
             <div class="meta">${typ}${s.note ? ' · ' + esc(s.note) : ''} ${status}</div>
             <div class="acts">${s.type !== 'give' ? `<button class="icon-btn" data-cal="${s.id}" title="Add to calendar">📅</button>` : ''}<button class="icon-btn danger" data-del="${s.id}" title="Delete">✕</button></div></div>`;
         }).join('');
@@ -2053,7 +2103,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     });
   }
   $('lg-clear').addEventListener('click', () => {
-    $('lg-date').value = tomorrow(); $('lg-start').value = ''; $('lg-end').value = ''; $('lg-code').value = ''; $('lg-note').value = '';
+    $('lg-date').value = tomorrow(); $('lg-enddate').value = tomorrow(); $('lg-start').value = ''; $('lg-end').value = ''; $('lg-code').value = ''; $('lg-note').value = '';
     document.querySelector('#lg-type .chip[data-v="extra"]').click();
     $('lg-status').className = 'status'; renderPreview();
   });
