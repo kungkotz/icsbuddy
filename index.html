@@ -275,6 +275,12 @@
 
   #tab-cal .stats-grid, #tab-cal .badge-ot1, #tab-cal .badge-ot2 { display: none; }
   #dropzone2[hidden] { display: none; }
+  .card-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 16px; }
+  .card-h h2 { margin-bottom: 0; }
+  .card-h .link-btn { text-decoration: none; font-size: 0.78rem; }
+  .danger-link { color: #f76363; }
+  .link-btn.armed { font-weight: 700; text-decoration: underline; }
+  .link-btn[hidden] { display: none; }
   .tab-intro { width: 100%; max-width: 640px; margin: -6px 0 16px; padding: 0 4px; font-family: var(--num); font-size: 0.86rem; line-height: 1.5; color: color-mix(in srgb, var(--accent) 55%, var(--text)); }
   .lead { font-family: var(--num); font-size: 0.9rem; line-height: 1.5; margin: -4px 0 16px; color: var(--text); }
   .steps { list-style: none; display: grid; gap: 0; }
@@ -308,7 +314,7 @@
 <header>
   <h1>ICS Buddy</h1>
   <p>Roster to calendar, extra shifts and payslip check</p>
-  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-17f</b> · <span style="color:var(--success)">extra work tab</span></p>
+  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-17g</b> · <span style="color:var(--success)">clear buttons</span></p>
 </header>
 
 <nav class="tabs" role="tablist">
@@ -397,7 +403,7 @@
 <section class="panel" id="tab-shifts" hidden>
 <p class="tab-intro">Said yes to an extra shift or a swap? Log it right away. It goes in your calendar, and the Pay tab uses it to check you get paid.</p>
   <div class="card">
-    <h2>Log a shift</h2>
+    <div class="card-h"><h2>Log a shift</h2><button class="link-btn" id="lg-clear">Clear form</button></div>
     <div class="form-grid">
       <label class="fld fld-wide">Date<input type="date" id="lg-date"></label>
       <label class="fld">From<input type="time" id="lg-start" step="300"></label>
@@ -421,7 +427,7 @@
   </div>
 
   <div class="card">
-    <h2>Logged shifts</h2>
+    <div class="card-h"><h2>Logged shifts</h2><button class="link-btn danger-link" id="lg-clear-all" hidden>Delete all</button></div>
     <div id="lg-list"><div class="empty-state">No shifts logged yet. When you say yes to an extra shift, log it here.</div></div>
     <p class="hint">Saved on this device only. Each shift is checked against your current roster once you upload it.</p>
   </div>
@@ -430,7 +436,7 @@
 <section class="panel" id="tab-extra" hidden>
 <p class="tab-intro">Everything extra you worked in a month: overtime, swaps and supplements, and what it's worth. It's paid on the next month's payslip.</p>
   <div class="card">
-    <h2>Extra work</h2>
+    <div class="card-h"><h2>Extra work</h2><button class="link-btn danger-link" id="ex-clear" hidden>Remove this month</button></div>
     <div class="form-grid"><label class="fld fld-wide">Month worked<select id="ex-month"></select></label></div>
     <div id="ex-out"></div>
   </div>
@@ -438,7 +444,7 @@
 
 <section class="panel" id="tab-pay" hidden>
   <div class="card">
-    <h2>Check your payslip</h2>
+    <div class="card-h"><h2>Check your payslip</h2><button class="link-btn" id="st-reset" hidden>Start over</button></div>
     <p class="lead">Payslip just arrived? Follow the three steps and I'll tell you if it's right, and if not, which day to look at.</p>
     <ol class="steps">
       <li class="step" id="st1">
@@ -487,6 +493,7 @@
         <label class="btn btn-ghost file-btn">+ Current roster<input type="file" id="rs-act" accept=".txt,.rtf,.doc"></label>
         <label class="btn btn-ghost file-btn">+ Payroll overview<input type="file" id="rs-pay" accept=".txt,.rtf,.doc"></label>
       </div>
+      <button class="link-btn danger-link" id="rs-clear-all" style="margin-top:10px">Remove all saved files</button>
       <div class="month-h" style="margin-top:18px">Rates &amp; tax</div>
       <div class="rate-grid" id="rt-grid"></div>
       <div class="btn-row" style="margin-top:12px">
@@ -1120,7 +1127,7 @@ function generateICS(events) {
   const pad2 = n => String(n).padStart(2,'0');
   const localStamp = (iso, h, m) => iso.replace(/-/g,'') + 'T' + pad2(h) + pad2(m) + '00';
 
-  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-17f//EN',
+  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-17g//EN',
     'CALSCALE:GREGORIAN','METHOD:PUBLISH',`X-WR-CALNAME:${CAL_NAME}`,`X-WR-TIMEZONE:${TZ}`
   ].join('\r\n') + '\r\n';
 
@@ -1674,6 +1681,7 @@ if (typeof module !== 'undefined') module.exports = PE;
 
   function renderLog() {
     const el = $('lg-list');
+    $('lg-clear-all').hidden = !log.length;
     if (!log.length) { el.innerHTML = '<div class="empty-state">No shifts logged yet. When you say yes to an extra shift, log it here.</div>'; return; }
     const by = {};
     for (const s of log) (by[s.date.slice(0, 7)] = by[s.date.slice(0, 7)] || []).push(s);
@@ -1897,6 +1905,7 @@ if (typeof module !== 'undefined') module.exports = PE;
   function setStep(id, state) { const el = $(id); el.classList.remove('current', 'done', 'locked'); el.classList.add(state); }
   function renderSteps() {
     const sl = lastSlip;
+    $('st-reset').hidden = !sl;
     // step 1
     if (!sl) {
       setStep('st1', 'current'); $('st1-b').hidden = false; $('st1-d').hidden = true;
@@ -2019,6 +2028,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     const list = [...ks].sort().reverse(), sel = $('ex-month'), was = sel.value;
     sel.innerHTML = list.map(k => `<option value="${k}">${PE.monthName(k)}</option>`).join('');
     sel.closest('.form-grid').hidden = !list.length;
+    $('ex-clear').hidden = !list.length;
     if (exPicked && list.includes(was)) sel.value = was;
     const out = $('ex-out');
     if (!list.length) {
@@ -2068,6 +2078,35 @@ if (typeof module !== 'undefined') module.exports = PE;
       rd.readAsText(f, 'latin1');
     }));
   }
+
+
+  // ── clear buttons (destructive ones ask for a second tap) ──
+  function twoTap(btn, label, action) {
+    btn.addEventListener('click', () => {
+      if (!btn.classList.contains('armed')) {
+        btn.classList.add('armed'); const was = btn.textContent; btn.textContent = label;
+        setTimeout(() => { btn.classList.remove('armed'); btn.textContent = was; }, 3000); return;
+      }
+      btn.classList.remove('armed'); action();
+    });
+  }
+  $('lg-clear').addEventListener('click', () => {
+    $('lg-date').value = tomorrow(); $('lg-start').value = ''; $('lg-end').value = ''; $('lg-code').value = ''; $('lg-note').value = '';
+    document.querySelector('#lg-type .chip[data-v="extra"]').click();
+    $('lg-status').className = 'status'; renderPreview();
+  });
+  twoTap($('lg-clear-all'), 'Tap again to delete all', () => { log = []; store.set('log', log); renderLog(); });
+  twoTap($('ex-clear'), 'Tap again to remove', () => {
+    const k = $('ex-month').value; if (!k) return;
+    delete rosters[k]; store.set('rosters', rosters);
+    log = log.filter(x => !x.date.startsWith(k)); store.set('log', log);
+    exPicked = false; renderExtra(); renderRosters(); renderLog();
+  });
+  $('st-reset').addEventListener('click', () => { lastSlip = null; store.set('slip', null); $('py-paste').value = ''; renderSteps(); });
+  twoTap($('rs-clear-all'), 'Tap again to remove everything', () => {
+    rosters = {}; store.set('rosters', rosters); lastSlip = null; store.set('slip', null);
+    renderRosters(); renderPay(); renderSteps(); renderExtra();
+  });
 
   // ── init ──
   renderRates(); renderRosters(); renderLog(); renderPreview(); fillMonths(); renderSteps();
