@@ -214,6 +214,7 @@
   .tab.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
   .panel { width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: center; }
   .panel[hidden] { display: none; }
+  .panel-static { width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: center; margin-top: 8px; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .fld { display: flex; flex-direction: column; gap: 5px; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   .fld-wide { grid-column: 1 / -1; }
@@ -278,7 +279,7 @@
   .card-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 16px; }
   .card-h h2 { margin-bottom: 0; }
   .card-h .link-btn { text-decoration: none; font-size: 0.78rem; }
-  .danger-link { color: #f76363; }
+  .link-btn.danger-link { color: #f76363; }
   .link-btn.armed { font-weight: 700; text-decoration: underline; }
   .link-btn[hidden] { display: none; }
   .tab-intro { width: 100%; max-width: 640px; margin: -6px 0 16px; padding: 0 4px; font-family: var(--num); font-size: 0.86rem; line-height: 1.5; color: color-mix(in srgb, var(--accent) 55%, var(--text)); }
@@ -306,6 +307,10 @@
   .up-btn { position: relative; overflow: hidden; flex: none; border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 7px; padding: 8px 12px; font-family: var(--num); font-weight: 600; font-size: 0.8rem; cursor: pointer; }
   .up-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .or { text-align: center; font-family: var(--num); font-size: 0.75rem; color: var(--muted); margin: 10px 0 2px; }
+  .forecast { margin-top: 18px; padding: 14px 16px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--success) 40%, transparent); background: color-mix(in srgb, var(--success) 7%, var(--bg)); }
+  .net-sub { font-size: 0.9rem; font-weight: 500; color: var(--muted); }
+  .big-net.extra-total { color: var(--accent); }
+  #settings .card { padding: 18px 28px; }
   .big-net { font-family: var(--num); font-size: 1.6rem; font-weight: 700; color: var(--success); }
 </style>
 </head>
@@ -434,7 +439,7 @@
 </section>
 
 <section class="panel" id="tab-extra" hidden>
-<p class="tab-intro">Everything extra you worked in a month: overtime, swaps and supplements, and what it's worth. It's paid on the next month's payslip.</p>
+<p class="tab-intro">What you worked on top of your normal shifts, what it's worth, and what your next payslip should say. Extra work is always paid the month after.</p>
   <div class="card">
     <div class="card-h"><h2>Extra work</h2><button class="link-btn danger-link" id="ex-clear" hidden>Remove this month</button></div>
     <div class="form-grid"><label class="fld fld-wide">Month worked<select id="ex-month"></select></label></div>
@@ -474,18 +479,11 @@
     </ol>
   </div>
 
-  <div class="card">
-    <h2>What to expect next</h2>
-    <p class="lead">Before the payslip comes, see what it should say, based on your rosters and logged shifts.</p>
-    <div class="form-grid">
-      <label class="fld fld-wide">Payslip for<select id="py-month"></select></label>
-    </div>
-    <p class="hint" id="py-explain" style="margin-top:10px"></p>
-    <div id="py-out"></div>
-  </div>
+</section>
 
+<section class="panel-static" id="settings">
   <div class="card">
-    <details class="more" id="rt-wrap"><summary>Saved files &amp; rates</summary>
+    <details class="more" id="rt-wrap"><summary>Settings: saved files &amp; pay rates</summary>
       <div class="month-h" style="margin-top:14px">Rosters on this device</div>
       <div id="rs-list"></div>
       <div class="btn-row">
@@ -503,6 +501,7 @@
     </details>
   </div>
 </section>
+
 
 <script>
 const TZ       = 'Europe/Copenhagen';
@@ -1574,7 +1573,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
     document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== 'tab-' + b.dataset.tab);
     try { localStorage.setItem('ib.tab', b.dataset.tab); } catch (e) {}
-    if (b.dataset.tab === 'pay') { renderRosters(); renderPay(); renderSteps(); }
+    if (b.dataset.tab === 'pay') { renderRosters(); renderSteps(); }
     if (b.dataset.tab === 'extra') { exPicked = false; renderExtra(); }
     if (b.dataset.tab === 'shifts') { renderPreview(); renderLog(); }
     window.scrollTo({ top: 0 });
@@ -1730,27 +1729,8 @@ if (typeof module !== 'undefined') module.exports = PE;
   }
 
   // ── pay ──
-  function monthsAvailable() {
-    const ks = new Set();
-    Object.keys(rosters).forEach(k => ks.add(PE.shiftKey(k, 1)));
-    log.forEach(s => ks.add(PE.shiftKey(s.date.slice(0, 7), 1)));
-    if (extraMonth) ks.add(extraMonth);
-    return [...ks].sort().reverse();
-  }
-  function fillMonths(keep) {
-    const sel = $('py-month'), ks = monthsAvailable(), was = keep || sel.value;
-    sel.innerHTML = ks.map(k => `<option value="${k}">${PE.monthName(k)}</option>`).join('');
-    if (ks.includes(was) && (keep || userPicked)) sel.value = was;
-    else {
-      // default: the newest pay month that has any data
-      const has = k => rosters[PE.shiftKey(k, -1)] || log.some(s => s.date.startsWith(PE.shiftKey(k, -1)));
-      const after = lastSlip && lastSlip.period ? ks.filter(k => k > lastSlip.period && has(k)).pop() : null;
-      const withData = after || ks.find(has);
-      sel.value = withData || (ks.includes(was) ? was : ks[0]);
-    }
-  }
-  let userPicked = false;
-  $('py-month').addEventListener('change', () => { userPicked = true; renderPay(true); });
+  function fillMonths() {}
+  function renderPay() { if (!$('tab-extra').hidden) renderExtra(); }
 
   function analysisFor(payKey) {
     const wk = PE.shiftKey(payKey, -1), r = rosters[wk] || {};
@@ -1763,27 +1743,9 @@ if (typeof module !== 'undefined') module.exports = PE;
     return res;
   }
 
-  function renderPay(fromSelect) {
-    if (!fromSelect) fillMonths();
-    const payKey = $('py-month').value;
-    $('py-month').closest('.form-grid').hidden = !payKey;
-    if (!payKey) {
-      $('py-explain').innerHTML = '';
-      $('py-out').innerHTML = '<div class="empty-state">Nothing to calculate yet.<br>Add a roster or the payroll overview under <b>Rosters on this device</b>, or log a shift on the Shifts tab.</div>';
-      return;
-    }
-    const wk = PE.shiftKey(payKey, -1);
-    const A = analysisFor(payKey), out = $('py-out');
-    $('py-explain').innerHTML = `Base pay for <b>${PE.monthName(payKey)}</b> (${rates.contractHours}h) plus everything extra you worked in <b>${PE.monthName(wk)}</b>: overtime, swaps, supplements and varsko.`;
-    if (!A) { out.innerHTML = `<div class="empty-state">No roster or logged shifts for ${PE.monthName(wk)} yet.<br>Add rosters below, or log shifts on the Shifts tab.</div>`; return; }
-    const r = rosters[wk] || {};
+  // The payslip a month of work leads to: headline net, full calculation folded away
+  function forecastHtml(A, payKey) {
     const P = PE.payslip(A.totals, rates);
-    const pills = [
-      r.orig ? '<span class="pill ok">✓ original roster</span>' : '<span class="pill warn">no original roster · OT1/OT2 split is a guess</span>',
-      r.act ? '<span class="pill ok">✓ current roster</span>' : r.payroll ? '' : `<span class="pill warn">no current roster · using ${A.logCount} logged shift${A.logCount === 1 ? '' : 's'}</span>`,
-      r.payroll ? '<span class="pill ok">✓ Aviator payroll</span>' : '',
-    ].filter(Boolean);
-    if (r.payroll && !r.orig) pills[0] = '';
     const AL = A.altea, ALC = ['1092','1093','1335','1336','1374','1443','1444'];
     let alteaDiff = 0;
     const rows = P.lines.filter(l => l.units || l.code === '1101' || (AL && AL[l.code])).map(l => {
@@ -1797,27 +1759,26 @@ if (typeof module !== 'undefined') module.exports = PE;
     }).join('');
     const pad = AL ? '<td></td>' : '';
     const ded = [['Pension (your 2%)', -P.pension], ['ATP', -P.atp], ['AM-bidrag 8%', -P.am], ['A-skat', -P.tax], ['Personaleforening', -P.union]]
-      .map(([n, v]) => `<tr><td class="code"></td><td>${n}</td><td></td><td class="n">${kr(v)}</td></tr>`).join('');
-    const flagged = A.rows.filter(d => d.flags.length);
-    const days = A.rows.filter(d => d.kind.length || d.flags.length).map(d =>
-      `<tr><td>${dayLabel(d.iso)}</td><td>${esc(d.kind.join(', ') || '—')}${d.flags.length ? `<br><span class="warn">${esc(d.flags.join('; '))}</span>` : ''}</td><td class="n">${[d.ot1 ? 'OT1 ' + h(d.ot1) : '', d.ot2 ? 'OT2 ' + h(d.ot2) : '', d.bytIn ? '+Byt ' + h(d.bytIn) : '', d.bytOut ? '−Byt ' + h(d.bytOut) : ''].filter(Boolean).join('<br>')}</td></tr>`).join('');
-    out.innerHTML = `<div class="src">${pills.join('')}</div>
-      <div class="hint" style="margin:6px 0 0">Expected net pay, paid end of ${PE.monthName(payKey).split(' ')[0]}</div><div class="big-net">${kr(P.net)} kr</div>
+      .map(([n, v]) => `<tr><td class="code"></td><td>${n}</td><td></td>${pad}<td class="n">${kr(v)}</td></tr>`).join('');
+    const pm = PE.monthName(payKey).split(' ')[0];
+    return `<div class="forecast">
+      <div class="hint" style="margin:0">Your ${pm} payslip should be about</div>
+      <div class="big-net">${kr(P.net)} kr <span class="net-sub">net</span></div>
+      <div class="hint" style="margin:2px 0 0">${rates.contractHours}h base pay for ${pm} plus the extra work above, after tax.</div>
       <details class="more"><summary>See the full calculation</summary>
       ${AL ? `<div class="verdict ${alteaDiff ? 'warn' : 'ok'}">${alteaDiff ? `<b class="warn">Aviator's payroll differs on ${alteaDiff} line${alteaDiff > 1 ? 's' : ''}</b> from your rosters. The Aviator column shows their number.` : '<b class="ok">✓ Aviator\'s payroll agrees</b> with your rosters on every line.'}</div>` : ''}
       <table class="pay-tbl"><thead><tr><th class="code"></th><th>Line</th><th class="n">Units</th>${AL ? '<th class="n">Aviator</th>' : ''}<th class="n">kr</th></tr></thead><tbody>
-      ${rows}<tr class="sum"><td class="code"></td><td>Gross</td><td></td>${pad}<td class="n">${kr(P.gross)}</td></tr>${ded.replace(/<td><\/td><td class="n">/g, '<td></td>' + pad + '<td class="n">')}
-      <tr class="net"><td class="code"></td><td>Expected net pay</td><td></td>${pad}<td class="n">${kr(P.net)}</td></tr></tbody></table>
-      <p class="hint">Net leaves out one-offs like feriekort payouts. Supplements on public holidays aren't counted.</p>
-      </details>
-      ${days ? `<details class="more"${flagged.length ? ' open' : ''}><summary>Day by day (${PE.monthName(wk)})${flagged.length ? ` · ${flagged.length} to check` : ''}</summary><table class="day-tbl">${days}</table></details>` : ''}`;
+      ${rows}<tr class="sum"><td class="code"></td><td>Gross</td><td></td>${pad}<td class="n">${kr(P.gross)}</td></tr>${ded}
+      <tr class="net"><td class="code"></td><td>Net pay</td><td></td>${pad}<td class="n">${kr(P.net)}</td></tr></tbody></table>
+      <p class="hint">Leaves out one-offs like feriekort payouts. Supplements on public holidays aren't counted.</p>
+      </details></div>`;
   }
 
   // ── rosters list + uploads ──
   function renderRosters() {
     const ks = Object.keys(rosters).sort().reverse(), el = $('rs-list');
     if (!ks.length) { el.innerHTML = '<div class="empty-state">No rosters saved yet.</div>'; return; }
-    el.innerHTML = ks.map(k => `<div class="rs-row"><span><b>${PE.monthName(k)}</b></span><span>${rosters[k].orig ? '<span class="ok">✓ original</span>' : '<span class="warn">no original</span>'} · ${rosters[k].act ? '<span class="ok">✓ current</span>' : '<span class="warn">no current</span>'}${rosters[k].payroll ? ' · <span class="ok">✓ payroll</span>' : ''} <button class="icon-btn danger" data-rdel="${k}" title="Remove">✕</button></span></div>`).join('');
+    el.innerHTML = ks.map(k => `<div class="rs-row"><span><b>${PE.monthName(k)}</b></span><span>${[rosters[k].payroll ? '<span class="ok">✓ payroll overview</span>' : '', rosters[k].act ? '<span class="ok">✓ worked roster</span>' : '', rosters[k].orig ? '<span class="ok">✓ original roster</span>' : ''].filter(Boolean).join(' · ') || '<span class="warn">empty</span>'} <button class="icon-btn danger" data-rdel="${k}" title="Remove">✕</button></span></div>`).join('');
     el.querySelectorAll('[data-rdel]').forEach(b => b.addEventListener('click', () => {
       if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Remove?'; setTimeout(() => { b.classList.remove('armed'); b.textContent = '✕'; }, 3000); return; }
       delete rosters[b.dataset.rdel]; store.set('rosters', rosters); renderRosters(); renderPay(); renderSteps();
@@ -1829,7 +1790,7 @@ if (typeof module !== 'undefined') module.exports = PE;
       const rd = new FileReader();
       rd.onload = e => {
         const key = saveRoster(e.target.result, PE.isPayroll(e.target.result) ? 'payroll' : which, f.name);
-        if (!key) { $('py-out').insertAdjacentHTML('afterbegin', '<div class="status error show">Couldn\'t find the month in that file.</div>'); return; }
+        if (!key) { $('rs-list').insertAdjacentHTML('afterbegin', '<div class="status error show">Couldn\'t find the month in that file. Is it a roster or the payroll overview?</div>'); return; }
         renderRosters(); fillMonths(PE.shiftKey(key, 1)); renderPay(true); renderSteps(); input.value = '';
       };
       rd.readAsText(f, 'latin1');
@@ -2026,7 +1987,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     const ks = new Set(Object.keys(rosters));
     log.forEach(x => ks.add(x.date.slice(0, 7)));
     const list = [...ks].sort().reverse(), sel = $('ex-month'), was = sel.value;
-    sel.innerHTML = list.map(k => `<option value="${k}">${PE.monthName(k)}</option>`).join('');
+    sel.innerHTML = list.map(k => `<option value="${k}">${PE.monthName(k)} · paid in ${PE.monthName(PE.shiftKey(k, 1)).split(' ')[0]}</option>`).join('');
     sel.closest('.form-grid').hidden = !list.length;
     $('ex-clear').hidden = !list.length;
     if (exPicked && list.includes(was)) sel.value = was;
@@ -2045,8 +2006,8 @@ if (typeof module !== 'undefined') module.exports = PE;
     const days = A.rows.filter(d => d.kind.length || d.flags.length).map(d =>
       `<tr><td>${dayLabel(d.iso)}</td><td>${esc(d.kind.join(', ') || '—')}${d.flags.length ? `<br><span class="warn">${esc(d.flags.join('; '))}</span>` : ''}</td><td class="n">${[d.ot1 ? 'OT1 ' + h(d.ot1) : '', d.ot2 ? 'OT2 ' + h(d.ot2) : '', d.bytIn ? '+Byt ' + h(d.bytIn) : '', d.bytOut ? '−Byt ' + h(d.bytOut) : ''].filter(Boolean).join('<br>')}</td></tr>`).join('');
     out.innerHTML = `
-      <div class="hint" style="margin:14px 0 0">Extra pay for ${PE.monthName(wk)}, on the ${PE.monthName(PE.shiftKey(wk, 1)).split(' ')[0]} payslip (before tax)</div>
-      <div class="big-net">${kr(extras)} kr</div>
+      <div class="hint" style="margin:14px 0 0">Extra you earned in ${PE.monthName(wk).split(' ')[0]}, before tax</div>
+      <div class="big-net extra-total">${kr(extras)} kr</div>
       ${missing ? `<div class="verdict warn"><b class="warn">${r.act || r.payroll ? 'Add the original roster' : 'Using your logged shifts only'}</b><br>${r.act || r.payroll ? 'Without it I can\'t tell Fridag work (OT2) from extra hours (OT1), so the split is a guess.' : `Upload your ${PE.monthName(wk).split(' ')[0]} rosters to include everything.`}${exUploads(wk, r)}</div>` : ''}
       <div class="stats-grid">
         ${tile('accent', 'OT1 · extra hours', h(T.ot1), T.ot1 * R.ot1)}
@@ -2055,6 +2016,7 @@ if (typeof module !== 'undefined') module.exports = PE;
         ${tile('success', 'Supplements', h(T.sat + T.sun + T.night), T.sat * R.sat + T.sun * R.sun + T.night * R.night, `Sat ${h(T.sat)} · Sun ${h(T.sun)} · Night ${h(T.night)}`)}
         ${T.lva || T.sva ? tile('', 'Varsko', `${T.lva} LVA${T.sva ? ' · ' + T.sva + ' SVA' : ''}`, T.lva * R.lva + T.sva * R.sva) : ''}
       </div>
+      ${forecastHtml(A, PE.shiftKey(wk, 1))}
       ${days ? `<div class="month-h" style="margin-top:18px">Day by day</div><table class="day-tbl">${days}</table>` : '<p class="hint">No extra work this month.</p>'}
       <details class="more"><summary>Add another month</summary>${exUploads(null, {})}</details>`;
     bindExUploads(wk);
