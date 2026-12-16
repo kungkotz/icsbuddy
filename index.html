@@ -6,14 +6,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ICS Buddy">
+<meta name="apple-mobile-web-app-title" content="Pay Buddy">
 <meta name="theme-color" content="#0d0f14">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>ICS Buddy</title>
+<title>Pay Buddy</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
@@ -312,9 +312,8 @@
 <body>
 
 <header>
-  <h1>ICS Buddy</h1>
-  <p>Roster to calendar, extra shifts and payslip check</p>
-  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-17g</b> · <span style="color:var(--success)">clear buttons</span></p>
+  <h1>Pay Buddy</h1>
+  <!-- build 2026-12-18 -->
 </header>
 
 <nav class="tabs" role="tablist">
@@ -324,16 +323,16 @@
   <button class="tab" data-tab="pay" role="tab">Pay</button>
 </nav>
 <section class="panel" id="tab-cal">
-<p class="tab-intro">Turn your Altéa roster into calendar events for Outlook or your phone.</p>
+<p class="tab-intro">Get your shifts into your Outlook calendar in three steps.</p>
 
 
 <div class="card">
-  <h2>1 — Upload roster</h2>
+  <h2>1 — Upload your roster</h2>
   <div class="dropzone" id="dropzone">
     <input type="file" id="fileInput" accept=".txt,.csv,.rtf,.doc">
     <div class="icon">📂</div>
-    <div class="label">Your roster</div>
-    <div class="sublabel">Altéa .txt, .doc/.rtf or .csv</div>
+    <div class="label">Tap to choose your roster</div>
+    <div class="sublabel">The roster file you got from work</div>
   </div>
   <div class="file-name" id="fileName"></div>
 
@@ -348,9 +347,9 @@
 </div>
 
 <div class="card">
-  <h2>2 — Preview</h2>
+  <h2>2 — Check your shifts</h2>
   <div id="previewContent">
-    <div class="empty-state">Upload a file to see a preview</div>
+    <div class="empty-state">Your shifts show up here after step 1.</div>
   </div>
 </div>
 
@@ -393,8 +392,9 @@
 </div>
 
 <div class="card">
-  <h2>3 — Export</h2>
-  <button class="btn btn-primary" id="exportBtn" disabled>⬇ Download .ics File</button>
+  <h2>3 — Put them in Outlook</h2>
+  <button class="btn btn-primary" id="exportBtn" disabled>Download for Outlook</button>
+  <p class="hint">Then open the downloaded file and Outlook adds your shifts. Each shift gets a reminder 1 hour before.</p>
   <div class="status" id="statusMsg"></div>
 </div>
 
@@ -549,7 +549,7 @@ function handleFile(file) {
       allEvents = ext === 'csv' ? parseCSV(raw) : parseAltea(raw);
       clearBtn.style.display = 'block';
       applyFilter();
-    } catch(err) { setStatus('error', 'Parse error: ' + err.message); }
+    } catch(err) { setStatus('error', 'Couldn\'t read that file. Is it your roster from work?'); }
   };
   reader.readAsText(file, 'latin1');
 }
@@ -1069,7 +1069,7 @@ function otBadge(ev) {
 
 function renderPreview(events, all) {
   if (!all || !all.length) {
-    previewContent.innerHTML = '<div class="empty-state">No events found. Check file format.</div>';
+    previewContent.innerHTML = '<div class="empty-state">No shifts found in that file. Is it your roster from work?</div>';
     return;
   }
   const s = calcStats(all);
@@ -1127,7 +1127,7 @@ function generateICS(events) {
   const pad2 = n => String(n).padStart(2,'0');
   const localStamp = (iso, h, m) => iso.replace(/-/g,'') + 'T' + pad2(h) + pad2(m) + '00';
 
-  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-17g//EN',
+  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-18//EN',
     'CALSCALE:GREGORIAN','METHOD:PUBLISH',`X-WR-CALNAME:${CAL_NAME}`,`X-WR-TIMEZONE:${TZ}`
   ].join('\r\n') + '\r\n';
 
@@ -1230,7 +1230,7 @@ exportBtn.addEventListener('click', () => {
     const a    = document.createElement('a');
     a.href=url; a.download=`${detectedFilename}.ics`; a.click();
     URL.revokeObjectURL(url);
-    setStatus('success', `✓ Downloaded ${parsedEvents.length} events as .ics`);
+    setStatus('success', `✓ Downloaded ${parsedEvents.length} shifts. Now open the file to add them to Outlook.`);
   } catch(err) { setStatus('error','Export failed: '+err.message); }
 });
 
@@ -1264,7 +1264,7 @@ function calcPay() {
 calcPay();
 </script>
 <script>
-// ── ICS Buddy pay engine ────────────────────────────────────────────────
+// ── Pay Buddy pay engine ────────────────────────────────────────────────
 // Reads an original (planned) and a current (worked) roster for one work month
 // and works out what the following month's payslip should contain.
 // Rules (from Kotz's Nov 2026 payslip vs Oct 2026 rosters):
@@ -1541,7 +1541,7 @@ if (typeof module !== 'undefined') module.exports = PE;
 
 </script>
 <script>
-// ── ICS Buddy: shift log, pay forecast, payslip check ─────────────────────
+// ── Pay Buddy: shift log, pay forecast, payslip check ─────────────────────
 (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));

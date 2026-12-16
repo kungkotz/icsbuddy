@@ -1,7 +1,7 @@
 {
-  "name": "ICS Buddy",
-  "short_name": "ICS Buddy",
-  "description": "Roster to calendar, extra shift log and payslip check",
+  "name": "Pay Buddy",
+  "short_name": "Pay Buddy",
+  "description": "Shifts to Outlook, extra work and payslip check",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

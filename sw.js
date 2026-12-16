@@ -1,5 +1,5 @@
 // ICS Buddy offline cache. Pages load fresh when online, from cache when not.
-const CACHE = 'icsbuddy-v1';
+const CACHE = 'paybuddy-v2';
 const CORE = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
