@@ -502,7 +502,7 @@
         <button class="btn btn-ghost" id="rt-reset">Reset to payslip rates</button>
       </div>
       <p class="hint">Defaults are from your November 2026 lønseddel. Fradrag and tax % come from your skattekort.</p>
-      <p class="hint" style="opacity:.7">Version 2026-12-18b</p>
+      <p class="hint" style="opacity:.7">Version 2026-12-18c</p>
     </details>
   </div>
 </section>
@@ -1539,7 +1539,7 @@ const PE = (() => {
     return out;
   }
 
-  return { DEFAULT_RATES, isPayroll, parsePayroll, monthKey, shiftKey, monthName, parseDays, dayInfo, analyze, payslip, parsePayslip, hrs, lbl, sub, merge, iv };
+  return { DEFAULT_RATES, supplements, isPayroll, parsePayroll, monthKey, shiftKey, monthName, parseDays, dayInfo, analyze, payslip, parsePayslip, hrs, lbl, sub, merge, iv };
 })();
 if (typeof module !== 'undefined') module.exports = PE;
 
@@ -1650,21 +1650,41 @@ if (typeof module !== 'undefined') module.exports = PE;
   }
 
   // Classify one logged shift against the original roster
+  // What one logged shift adds to (or takes off) the next payslip:
+  // overtime or swap hours, plus Saturday / Sunday / night supplements on those hours
   function classify(s) {
-    const len = (() => { if (!s.start || !s.end) return 0; const [a, b] = PE.iv(s.start.replace(':','') + '-' + s.end.replace(':','')); return (b - a) / 60; })();
+    const iv = s.start && s.end ? PE.iv(s.start.replace(':','') + '-' + s.end.replace(':','')) : null;
+    const len = iv ? (iv[1] - iv[0]) / 60 : 0;
     const payMonth = PE.monthName(PE.shiftKey(s.date.slice(0, 7), 1));
     const d = plannedFor(s.date);
+    const supp = (list, sign = 1) => {
+      const sp = PE.supplements(s.date, list);
+      const parts = [['sat', 'Saturday'], ['sun', 'Sunday'], ['night', 'Night']].filter(([k]) => sp[k]).map(([k, n]) => ({ name: n, h: sp[k], kr: sign * sp[k] * rates[k] }));
+      return { parts, kr: parts.reduce((x, p) => x + p.kr, 0) };
+    };
+    let r;
     if (s.type === 'give') {
-      const out = d && d.main.length ? PE.hrs(d.main) : len;
-      return { label: `Byt deducted ${h(out)}`, amount: -out * rates.hourly, payMonth, known: !!d };
+      const list = d && d.main.length ? d.main : (iv ? [iv] : []);
+      const out = PE.hrs(list);
+      r = { label: `Swap out · −${h(out)}${s.code ? ' · ' + s.code : ''}`, base: -out * rates.hourly, sup: supp(list, -1), known: !!d, cls: 'shift' };
+    } else if (s.type === 'take') {
+      r = { label: `Swap in · ${h(len)}${s.code ? ' · ' + s.code : ''}`, base: len * rates.hourly, sup: supp([iv]), known: true, cls: 'shift' };
+    } else if (!d) {
+      const sp = supp([iv]);
+      return { label: `${h(len)} OT1 or OT2`, amount: null, payMonth, known: false, len, sup: sp };
+    } else if (d.fridag) {
+      r = { label: `Fridag · ${h(len)} OT2`, base: len * rates.ot2, sup: supp([iv]), known: true, cls: 'ot2' };
+    } else {
+      const gained = PE.sub([iv], d.main);
+      // touches or overlaps your planned shift = extension; separate from it = extra shift
+      const touches = d.main.some(([ps, pe]) => iv[0] <= pe && iv[1] >= ps);
+      const kind = !d.main.length ? 'Free day' : touches ? 'Extension' : 'Extra shift';
+      r = { label: `${kind} · ${h(PE.hrs(gained))} OT1`, base: PE.hrs(gained) * rates.ot1, sup: supp(gained), known: true, cls: 'ot1' };
     }
-    if (s.type === 'take') return { label: `Byt paid ${h(len)}`, amount: len * rates.hourly, payMonth, known: true };
-    if (!d) return { label: `OT1 or OT2 · ${h(len)}`, amount: null, payMonth, known: false, len };
-    if (d.fridag) return { label: `Fridag → OT2 ${h(len)}`, amount: len * rates.ot2, payMonth, known: true, cls: 'ot2' };
-    const iv = PE.iv(s.start.replace(':','') + '-' + s.end.replace(':',''));
-    const gained = PE.hrs(PE.sub([iv], d.main));
-    return { label: d.main.length ? `Extension → OT1 ${h(gained)}` : `Free day → OT1 ${h(gained)}`, amount: gained * rates.ot1, payMonth, known: true, cls: 'ot1' };
+    r.amount = r.base + r.sup.kr; r.payMonth = payMonth;
+    return r;
   }
+  const suppTxt = sup => sup && sup.parts.length ? sup.parts.map(p => `${p.name} ${h(p.h)}`).join(' · ') : '';
 
   function current() {
     return { id: Date.now().toString(36), date: $('lg-date').value, endDate: $('lg-enddate').value || $('lg-date').value, start: $('lg-start').value, end: $('lg-end').value,
@@ -1680,7 +1700,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     if (c.amount == null) {
       const mName = PE.monthName(s.date.slice(0, 7)), mOnly = mName.split(' ')[0];
       const have = Object.keys(rosters).sort().map(k => PE.monthName(k).split(' ')[0]);
-      el.innerHTML = night + `<b>${esc(c.label)}</b> · ≈ ${kr(c.len * rates.ot1)}–${kr(c.len * rates.ot2)} kr on the <b>${esc(c.payMonth)}</b> payslip
+      el.innerHTML = night + `<b>${esc(c.label)}</b> · ≈ ${kr(c.len * rates.ot1 + c.sup.kr)}–${kr(c.len * rates.ot2 + c.sup.kr)} kr on the <b>${esc(c.payMonth)}</b> payslip${suppTxt(c.sup) ? `<br><span class="hint" style="margin:0">Includes supplements: ${esc(suppTxt(c.sup))}</span>` : ''}
         <div class="up-row" style="margin-top:10px"><div><div class="t">Add your ${esc(mOnly)} roster</div>
         <div class="d">This shift is in ${esc(mName)}${have.length ? `, and I only have ${esc(have.join(' and '))}` : ''}. With it I can tell if the day is a Fridag (OT2) or a free day (OT1).</div></div>
         <label class="up-btn">Upload<input type="file" accept=".txt,.rtf,.doc" id="lg-up"></label></div>`;
@@ -1696,7 +1716,10 @@ if (typeof module !== 'undefined') module.exports = PE;
         rd.readAsText(f, 'latin1');
       });
     } else {
-      el.innerHTML = night + `<b>${esc(c.label)}</b> · ${c.amount < 0 ? '−' : '≈ '}${kr(Math.abs(c.amount))} kr before tax<br>Shows up on the <b>${esc(c.payMonth)}</b> payslip.`;
+      const st = suppTxt(c.sup);
+      el.innerHTML = night + `<b>${esc(c.label)}</b> · ${c.amount < 0 ? '−' : '≈ '}${kr(Math.abs(c.amount))} kr before tax`
+        + (st ? `<br><span class="hint" style="margin:0">${c.amount < 0 ? 'Includes losing' : 'Includes'} supplements: ${esc(st)} (${c.sup.kr < 0 ? '−' : '+'}${kr(Math.abs(c.sup.kr))} kr)</span>` : '')
+        + `<br>Shows up on the <b>${esc(c.payMonth)}</b> payslip.`;
     }
   }
 
@@ -1745,9 +1768,9 @@ if (typeof module !== 'undefined') module.exports = PE;
         items.map(s => {
           const c = classify(s), on = onRoster(s);
           const status = on == null ? '' : on ? '<span class="ok">✓ on roster</span>' : '<span class="warn">not on roster yet</span>';
-          const typ = s.type === 'extra' ? 'Extra' : s.type === 'take' ? `Swap in${s.code ? ' · ' + esc(s.code) : ''}` : `Swap out${s.code ? ' · ' + esc(s.code) : ''}`;
+          const typ = '';
           return `<div class="lg-row"><div class="when">${esc(spanLabel(s))} <span class="badge badge-${c.cls || 'shift'}">${esc(c.label)}</span></div>
-            <div class="meta">${typ}${s.note ? ' · ' + esc(s.note) : ''} ${status}</div>
+            <div class="meta">${c.amount != null ? `<span>${c.amount < 0 ? '−' : '≈ '}${kr(Math.abs(c.amount))} kr</span>` : ''}${suppTxt(c.sup) ? `<span>· incl. ${esc(suppTxt(c.sup))}</span>` : ''}${s.note ? `<span>· ${esc(s.note)}</span>` : ''} ${status}</div>
             <div class="acts">${s.type !== 'give' ? `<button class="icon-btn" data-cal="${s.id}" title="Add to calendar">📅</button>` : ''}<button class="icon-btn danger" data-del="${s.id}" title="Delete">✕</button></div></div>`;
         }).join('');
     }).join('');
