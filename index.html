@@ -210,6 +210,7 @@
   /* ── tabs + shift log + pay ─────────────────────────────── */
   .tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 4px; width: 100%; max-width: 640px; margin-bottom: 20px; position: sticky; top: 8px; z-index: 5; }
   .tab { flex: 1; border: 0; background: transparent; color: var(--muted); font-family: var(--sans); font-weight: 600; font-size: 0.85rem; padding: 10px 8px; border-radius: 7px; cursor: pointer; }
+  @media (max-width: 480px) { .tab { font-size: 0.78rem; padding: 10px 2px; white-space: nowrap; } }
   .tab.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
   .panel { width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: center; }
   .panel[hidden] { display: none; }
@@ -272,6 +273,8 @@
     .pay-tbl .code { display: none; }
   }
 
+  #tab-cal .stats-grid, #tab-cal .badge-ot1, #tab-cal .badge-ot2 { display: none; }
+  #dropzone2[hidden] { display: none; }
   .tab-intro { width: 100%; max-width: 640px; margin: -6px 0 16px; padding: 0 4px; font-family: var(--num); font-size: 0.86rem; line-height: 1.5; color: color-mix(in srgb, var(--accent) 55%, var(--text)); }
   .lead { font-family: var(--num); font-size: 0.9rem; line-height: 1.5; margin: -4px 0 16px; color: var(--text); }
   .steps { list-style: none; display: grid; gap: 0; }
@@ -305,12 +308,13 @@
 <header>
   <h1>ICS Buddy</h1>
   <p>Roster to calendar, extra shifts and payslip check</p>
-  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-17d</b> · <span style="color:var(--success)">guided pay check</span></p>
+  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-17e</b> · <span style="color:var(--success)">extra work tab</span></p>
 </header>
 
 <nav class="tabs" role="tablist">
-  <button class="tab active" data-tab="cal" role="tab">Calendar</button>
+  <button class="tab active" data-tab="cal" role="tab">Converter</button>
   <button class="tab" data-tab="shifts" role="tab">Shifts</button>
+  <button class="tab" data-tab="extra" role="tab">Extra work</button>
   <button class="tab" data-tab="pay" role="tab">Pay</button>
 </nav>
 <section class="panel" id="tab-cal">
@@ -322,12 +326,12 @@
   <div class="dropzone" id="dropzone">
     <input type="file" id="fileInput" accept=".txt,.csv,.rtf,.doc">
     <div class="icon">📂</div>
-    <div class="label">Current roster</div>
-    <div class="sublabel">Drives your calendar · Altéa .txt, .doc/.rtf, .csv</div>
+    <div class="label">Your roster</div>
+    <div class="sublabel">Altéa .txt, .doc/.rtf or .csv</div>
   </div>
   <div class="file-name" id="fileName"></div>
 
-  <div class="dropzone dropzone-sm" id="dropzone2" style="margin-top:12px">
+  <div class="dropzone dropzone-sm" id="dropzone2" style="margin-top:12px" hidden>
     <input type="file" id="fileInput2" accept=".txt,.csv,.rtf,.doc">
     <div class="label">Original roster <span style="color:var(--muted);font-weight:400">— optional, unlocks OT1</span></div>
     <div class="sublabel">The roster as first issued, to compare against</div>
@@ -420,6 +424,15 @@
     <h2>Logged shifts</h2>
     <div id="lg-list"><div class="empty-state">No shifts logged yet. When you say yes to an extra shift, log it here.</div></div>
     <p class="hint">Saved on this device only. Each shift is checked against your current roster once you upload it.</p>
+  </div>
+</section>
+
+<section class="panel" id="tab-extra" hidden>
+<p class="tab-intro">Everything extra you worked in a month: overtime, swaps and supplements, and what it's worth. It's paid on the next month's payslip.</p>
+  <div class="card">
+    <h2>Extra work</h2>
+    <div class="form-grid"><label class="fld fld-wide">Month worked<select id="ex-month"></select></label></div>
+    <div id="ex-out"></div>
   </div>
 </section>
 
@@ -1107,7 +1120,7 @@ function generateICS(events) {
   const pad2 = n => String(n).padStart(2,'0');
   const localStamp = (iso, h, m) => iso.replace(/-/g,'') + 'T' + pad2(h) + pad2(m) + '00';
 
-  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-17d//EN',
+  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-17e//EN',
     'CALSCALE:GREGORIAN','METHOD:PUBLISH',`X-WR-CALNAME:${CAL_NAME}`,`X-WR-TIMEZONE:${TZ}`
   ].join('\r\n') + '\r\n';
 
@@ -1555,6 +1568,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== 'tab-' + b.dataset.tab);
     try { localStorage.setItem('ib.tab', b.dataset.tab); } catch (e) {}
     if (b.dataset.tab === 'pay') { renderRosters(); renderPay(); renderSteps(); }
+    if (b.dataset.tab === 'extra') renderExtra();
     if (b.dataset.tab === 'shifts') { renderPreview(); renderLog(); }
     window.scrollTo({ top: 0 });
   }));
@@ -1994,6 +2008,64 @@ if (typeof module !== 'undefined') module.exports = PE;
     el.innerHTML = verdict + `<details class="more"><summary>See every line</summary><table class="pay-tbl"><thead><tr><th class="code"></th><th>Line</th><th class="n">Expected</th><th class="n">Payslip</th><th class="n">Diff kr</th></tr></thead><tbody>${rows}
       ${slipNet != null ? `<tr class="sum"><td class="code"></td><td>Net pay (excl. feriekort)</td><td class="n">${kr(P.net)}</td><td class="n">${kr(slipNet)}</td><td class="n ${Math.abs(netDiff) < 1 ? 'ok' : 'warn'}">${Math.abs(netDiff) < 1 ? '✓' : (netDiff > 0 ? '+' : '') + kr(netDiff)}</td></tr>` : ''}</tbody></table>
       </details>${s.feriekort ? `<p class="hint">This payslip also paid out ${kr(s.feriekort)} kr feriekort (holiday pay), which isn't part of the check.</p>` : ''}`;
+  }
+
+
+  // ── extra work (per month worked) ──
+  let exPicked = false;
+  $('ex-month').addEventListener('change', () => { exPicked = true; renderExtra(); });
+  function renderExtra() {
+    const ks = new Set(Object.keys(rosters));
+    log.forEach(x => ks.add(x.date.slice(0, 7)));
+    const list = [...ks].sort().reverse(), sel = $('ex-month'), was = sel.value;
+    sel.innerHTML = list.map(k => `<option value="${k}">${PE.monthName(k)}</option>`).join('');
+    sel.closest('.form-grid').hidden = !list.length;
+    if (exPicked && list.includes(was)) sel.value = was;
+    const out = $('ex-out');
+    if (!list.length) {
+      out.innerHTML = `<p class="lead" style="margin-top:4px">Add a month to see what you worked extra.</p>${exUploads(null, {})}`;
+      bindExUploads(null); return;
+    }
+    const wk = sel.value, r = rosters[wk] || {};
+    const A = analysisFor(PE.shiftKey(wk, 1)), T = A.totals, R = rates;
+    const tile = (tone, label, hours, money, sub) => `<div class="stat-box ${tone}"><div class="stat-label">${label}</div>
+      <div class="stat-row"><span class="stat-value">${hours}</span>${money != null ? `<span class="stat-hours">${kr(money)} kr</span>` : ''}</div>${sub ? `<div class="stat-sub">${sub}</div>` : ''}</div>`;
+    const extras = T.ot1 * R.ot1 + T.ot2 * R.ot2 + T.sat * R.sat + T.sun * R.sun + T.night * R.night + T.lva * R.lva + T.sva * R.sva + (T.bytIn - T.bytOut) * R.hourly;
+    const missing = !(r.payroll || (r.act && r.orig));
+    const days = A.rows.filter(d => d.kind.length || d.flags.length).map(d =>
+      `<tr><td>${dayLabel(d.iso)}</td><td>${esc(d.kind.join(', ') || '—')}${d.flags.length ? `<br><span class="warn">${esc(d.flags.join('; '))}</span>` : ''}</td><td class="n">${[d.ot1 ? 'OT1 ' + h(d.ot1) : '', d.ot2 ? 'OT2 ' + h(d.ot2) : '', d.bytIn ? '+Byt ' + h(d.bytIn) : '', d.bytOut ? '−Byt ' + h(d.bytOut) : ''].filter(Boolean).join('<br>')}</td></tr>`).join('');
+    out.innerHTML = `
+      <div class="hint" style="margin:14px 0 0">Extra pay for ${PE.monthName(wk)}, on the ${PE.monthName(PE.shiftKey(wk, 1)).split(' ')[0]} payslip (before tax)</div>
+      <div class="big-net">${kr(extras)} kr</div>
+      ${missing ? `<div class="verdict warn"><b class="warn">${r.act || r.payroll ? 'Add the original roster' : 'Using your logged shifts only'}</b><br>${r.act || r.payroll ? 'Without it I can\'t tell Fridag work (OT2) from extra hours (OT1), so the split is a guess.' : `Upload your ${PE.monthName(wk).split(' ')[0]} rosters to include everything.`}${exUploads(wk, r)}</div>` : ''}
+      <div class="stats-grid">
+        ${tile('accent', 'OT1 · extra hours', h(T.ot1), T.ot1 * R.ot1)}
+        ${tile('purple', 'OT2 · Fridag work', h(T.ot2), T.ot2 * R.ot2)}
+        ${tile('warn', 'Swaps', `${h(T.bytIn)} in`, (T.bytIn - T.bytOut) * R.hourly, `${h(T.bytOut)} given away`)}
+        ${tile('success', 'Supplements', h(T.sat + T.sun + T.night), T.sat * R.sat + T.sun * R.sun + T.night * R.night, `Sat ${h(T.sat)} · Sun ${h(T.sun)} · Night ${h(T.night)}`)}
+        ${T.lva || T.sva ? tile('', 'Varsko', `${T.lva} LVA${T.sva ? ' · ' + T.sva + ' SVA' : ''}`, T.lva * R.lva + T.sva * R.sva) : ''}
+      </div>
+      ${days ? `<div class="month-h" style="margin-top:18px">Day by day</div><table class="day-tbl">${days}</table>` : '<p class="hint">No extra work this month.</p>'}`;
+    bindExUploads(wk);
+  }
+  function exUploads(wk, r) {
+    const m = wk ? PE.monthName(wk).split(' ')[0] + ' ' : '';
+    const row = (which, title, desc, have) => have ? '' : `<div class="up-row"><div><div class="t">${title}</div><div class="d">${desc}</div></div><label class="up-btn">Upload<input type="file" accept=".txt,.rtf,.doc" data-exup="${which}"></label></div>`;
+    return row('payroll', `Payroll overview ${m}`.trim(), 'From LON. Covers everything on its own.', r.payroll)
+      + (r.payroll ? '' : row('act', `${m}roster, as worked`, 'The Altéa print with all the changes.', r.act) + row('orig', `${m}roster, original`, 'As first issued.', r.orig));
+  }
+  function bindExUploads(wk) {
+    $('ex-out').querySelectorAll('[data-exup]').forEach(inp => inp.addEventListener('change', () => {
+      const f = inp.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = e => {
+        const raw = e.target.result, key = saveRoster(raw, PE.isPayroll(raw) ? 'payroll' : inp.dataset.exup, f.name);
+        if (key) { $('ex-month').innerHTML = `<option value="${key}">${PE.monthName(key)}</option>`; $('ex-month').value = key; exPicked = true; }
+        renderExtra(); renderRosters();
+        if (key && wk && key !== wk) $('ex-out').insertAdjacentHTML('afterbegin', `<div class="status error show">That file is for ${PE.monthName(key)}, so I switched to it.</div>`);
+      };
+      rd.readAsText(f, 'latin1');
+    }));
   }
 
   // ── init ──
