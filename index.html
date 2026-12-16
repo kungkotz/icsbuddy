@@ -133,7 +133,6 @@
   .stat-row { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   .stat-row > * + * { padding-left: 12px; border-left: 1px solid color-mix(in srgb, var(--tone) 40%, transparent); }
   .stat-row .stat-hours { margin-top: 0; }
-  .stat-unit { font-size: 0.8rem; font-weight: 400; margin-left: 4px; color: color-mix(in srgb, var(--tone) 55%, var(--text)); }
   @media (max-width: 480px) {
     .stat-row { gap: 8px; flex-wrap: nowrap; }
     .stat-row > * + * { padding-left: 8px; }
@@ -206,7 +205,7 @@
 <header>
   <h1>Schedule → ICS</h1>
   <p>Convert your Altéa roster (.txt) or export (.csv) to a calendar file</p>
-  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-16d</b> · <span style="color:var(--success)">shift labels</span></p>
+  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-16e</b> · <span style="color:var(--success)">tiles</span></p>
 </header>
 
 <div class="card">
@@ -870,7 +869,7 @@ function renderPreview(events, all) {
   html += `<div class="stats-grid">
     <div class="stat-box accent">
       <div class="stat-label">Shifts</div>
-      <div class="stat-row"><span class="stat-value">${s.shifts.length}<span class="stat-unit">${s.shifts.length === 1 ? 'shift' : 'shifts'}</span></span><span class="stat-hours">${fmtHours(s.totalShiftHours)}</span></div>
+      <div class="stat-row"><span class="stat-value">${s.shifts.length}</span><span class="stat-hours">${fmtHours(s.totalShiftHours)}</span></div>
     </div>
     <div class="stat-box purple">
       <div class="stat-label">Fridager</div>
@@ -878,11 +877,11 @@ function renderPreview(events, all) {
     </div>
     <div class="stat-box success">
       <div class="stat-label">Company Extra</div>
-      <div class="stat-row"><span class="stat-value">${s.extraCompany.length}<span class="stat-unit">${s.extraCompany.length === 1 ? 'shift' : 'shifts'}</span></span><span class="stat-hours">${fmtHours(s.totalExtraCoHours)}</span></div>
+      <div class="stat-row"><span class="stat-value">${s.extraCompany.length}</span><span class="stat-hours">${fmtHours(s.totalExtraCoHours)}</span></div>
     </div>
     <div class="stat-box warn">
       <div class="stat-label">Colleague Extra</div>
-      <div class="stat-row"><span class="stat-value">${s.extraColleague.length}<span class="stat-unit">${s.extraColleague.length === 1 ? 'shift' : 'shifts'}</span></span><span class="stat-hours">${fmtHours(s.totalExtraColHours)}</span></div>
+      <div class="stat-row"><span class="stat-value">${s.extraColleague.length}</span><span class="stat-hours">${fmtHours(s.totalExtraColHours)}</span></div>
     </div>
     <div class="stat-box">
       <div class="stat-label">Total Hours</div>
@@ -903,7 +902,7 @@ function generateICS(events) {
   const pad2 = n => String(n).padStart(2,'0');
   const localStamp = (iso, h, m) => iso.replace(/-/g,'') + 'T' + pad2(h) + pad2(m) + '00';
 
-  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-16d//EN',
+  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-16e//EN',
     'CALSCALE:GREGORIAN','METHOD:PUBLISH',`X-WR-CALNAME:${CAL_NAME}`,`X-WR-TIMEZONE:${TZ}`
   ].join('\r\n') + '\r\n';
 
