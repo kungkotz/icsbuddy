@@ -2,11 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ICS Buddy">
+<meta name="theme-color" content="#0d0f14">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>Schedule → ICS Converter</title>
+<title>ICS Buddy</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
@@ -47,10 +54,10 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 48px 16px;
+    padding: calc(48px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   }
 
-  header { text-align: center; margin-bottom: 40px; }
+  header { text-align: center; margin-bottom: 24px; }
   header h1 {
     font-family: var(--sans); font-weight: 800;
     font-size: clamp(1.8rem, 5vw, 2.8rem); letter-spacing: -0.03em;
@@ -199,15 +206,86 @@
     background: rgba(79,142,247,0.06); border: 1px solid rgba(79,142,247,0.2);
     border-radius: 8px; padding: 10px 12px;
   }
+
+  /* ── tabs + shift log + pay ─────────────────────────────── */
+  .tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 4px; width: 100%; max-width: 640px; margin-bottom: 20px; position: sticky; top: 8px; z-index: 5; }
+  .tab { flex: 1; border: 0; background: transparent; color: var(--muted); font-family: var(--sans); font-weight: 600; font-size: 0.85rem; padding: 10px 8px; border-radius: 7px; cursor: pointer; }
+  .tab.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+  .panel { width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: center; }
+  .panel[hidden] { display: none; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .fld { display: flex; flex-direction: column; gap: 5px; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .fld-wide { grid-column: 1 / -1; }
+  .fld input, .fld select, .more textarea {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 10px 11px;
+    font-family: var(--num); font-size: 0.95rem; color: var(--text); text-transform: none; letter-spacing: 0; width: 100%; min-width: 0;
+  }
+  .fld input:focus, .fld select:focus, .more textarea:focus { outline: none; border-color: var(--accent); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .chip { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 999px; padding: 8px 14px; font-family: var(--num); font-size: 0.82rem; cursor: pointer; }
+  .chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-weight: 600; }
+  .lg-preview { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); font-family: var(--num); font-size: 0.85rem; line-height: 1.5; min-height: 20px; }
+  .lg-preview b { font-weight: 700; }
+  .btn-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .btn-row .btn { flex: 1; justify-content: center; }
+  .btn-ghost { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 13px; }
+  .btn-ghost:hover { border-color: var(--accent); }
+  .file-btn { position: relative; overflow: hidden; }
+  .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .hint { font-size: 0.74rem; color: var(--muted); margin-top: 12px; line-height: 1.5; font-family: var(--num); }
+  .month-h { font-family: var(--sans); font-size: 0.78rem; font-weight: 700; margin: 16px 0 6px; color: var(--text); }
+  .month-h:first-child { margin-top: 0; }
+  .month-h span { font-family: var(--num); font-weight: 400; color: var(--muted); }
+  .lg-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-family: var(--num); font-size: 0.85rem; align-items: center; }
+  .lg-row:last-child { border-bottom: 0; }
+  .lg-row .when { font-weight: 600; }
+  .lg-row .meta { grid-column: 1; font-size: 0.75rem; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .lg-row .acts { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 6px; }
+  .icon-btn { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 7px; padding: 7px 10px; cursor: pointer; font-size: 0.8rem; font-family: var(--num); }
+  .icon-btn:hover { border-color: var(--accent); }
+  .icon-btn.danger.armed { border-color: #f76363; color: #f76363; }
+  .ok { color: var(--success); } .warn { color: #d9912a; } .bad { color: #f76363; }
+  .pay-tbl td, .pay-tbl th { font-family: var(--num); padding: 7px 8px; }
+  .pay-tbl td.n, .pay-tbl th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pay-tbl tr.sum td { font-weight: 700; border-top: 1px solid var(--border); }
+  .pay-tbl tr.net td { font-weight: 700; font-size: 0.95rem; color: var(--success); }
+  .pay-tbl td.code { color: var(--muted); font-size: 0.7rem; width: 38px; }
+  .src { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .pill { font-family: var(--num); font-size: 0.72rem; border-radius: 999px; padding: 3px 9px; border: 1px solid var(--border); color: var(--muted); }
+  .pill.ok { border-color: color-mix(in srgb, var(--success) 50%, transparent); color: var(--success); }
+  .pill.warn { border-color: color-mix(in srgb, #d9912a 50%, transparent); color: #d9912a; }
+  .more { margin-top: 12px; font-family: var(--num); font-size: 0.82rem; }
+  .more summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .more textarea { margin-top: 8px; font-size: 0.8rem; font-family: var(--mono); }
+  #rt-wrap { margin-top: 0; }
+  .rate-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
+  .verdict { margin: 14px 0 10px; padding: 12px 14px; border-radius: 8px; font-family: var(--num); font-size: 0.86rem; line-height: 1.5; border: 1px solid var(--border); background: var(--bg); }
+  .verdict.ok { border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+  .verdict.warn { border-color: color-mix(in srgb, #d9912a 50%, transparent); }
+  .day-tbl td { font-family: var(--num); font-size: 0.74rem; padding: 6px 6px; vertical-align: top; }
+  .rs-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--border); font-family: var(--num); font-size: 0.85rem; }
+  .rs-row:last-child { border-bottom: 0; }
+  @media (max-width: 480px) {
+    .card { padding: 20px 16px; }
+    .pay-tbl .code { display: none; }
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>Schedule → ICS</h1>
-  <p>Convert your Altéa roster (.txt) or export (.csv) to a calendar file</p>
-  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-16f</b> · <span style="color:var(--success)">tile font</span></p>
+  <h1>ICS Buddy</h1>
+  <p>Roster to calendar, extra shifts and payslip check</p>
+  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-17</b> · <span style="color:var(--success)">shifts + pay</span></p>
 </header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="cal" role="tab">Calendar</button>
+  <button class="tab" data-tab="shifts" role="tab">Shifts</button>
+  <button class="tab" data-tab="pay" role="tab">Pay</button>
+</nav>
+<section class="panel" id="tab-cal">
+
 
 <div class="card">
   <h2>1 — Upload roster</h2>
@@ -236,7 +314,7 @@
   </div>
 </div>
 
-<div class="card">
+<div class="card" hidden>
   <h2>4 — OPS pay check</h2>
   <p style="font-size:0.78rem;color:var(--muted);margin:-6px 0 16px">
     Rates for Lønklasse 4, over 36 months anciennitet. All figures pre-tax and pre-AM-bidrag.
@@ -275,10 +353,90 @@
 </div>
 
 <div class="card">
-  <h2>5 — Export</h2>
+  <h2>3 — Export</h2>
   <button class="btn btn-primary" id="exportBtn" disabled>⬇ Download .ics File</button>
   <div class="status" id="statusMsg"></div>
 </div>
+
+</section>
+
+<section class="panel" id="tab-shifts" hidden>
+  <div class="card">
+    <h2>Log a shift</h2>
+    <div class="form-grid">
+      <label class="fld fld-wide">Date<input type="date" id="lg-date"></label>
+      <label class="fld">From<input type="time" id="lg-start" step="300"></label>
+      <label class="fld">To<input type="time" id="lg-end" step="300"></label>
+    </div>
+    <div class="chips" id="lg-type">
+      <button type="button" class="chip on" data-v="extra">Extra shift</button>
+      <button type="button" class="chip" data-v="take">Swap: I take</button>
+      <button type="button" class="chip" data-v="give">Swap: I give away</button>
+    </div>
+    <div class="form-grid" style="margin-top:10px">
+      <label class="fld" id="lg-code-wrap" hidden>Colleague code<input type="text" id="lg-code" maxlength="4" placeholder="e.g. MAH" autocapitalize="characters"></label>
+      <label class="fld fld-wide">Note<input type="text" id="lg-note" placeholder="e.g. Boss called, SMS confirmed"></label>
+    </div>
+    <div class="lg-preview" id="lg-preview"></div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="lg-save">Save</button>
+      <button class="btn btn-primary" id="lg-save-cal">Save + add to calendar</button>
+    </div>
+    <div class="status" id="lg-status"></div>
+  </div>
+
+  <div class="card">
+    <h2>Logged shifts</h2>
+    <div id="lg-list"><div class="empty-state">No shifts logged yet. When you say yes to an extra shift, log it here.</div></div>
+    <p class="hint">Saved on this device only. Each shift is checked against your current roster once you upload it.</p>
+  </div>
+</section>
+
+<section class="panel" id="tab-pay" hidden>
+  <div class="card">
+    <h2>Expected payslip</h2>
+    <div class="form-grid">
+      <label class="fld fld-wide">Payslip for<select id="py-month"></select></label>
+    </div>
+    <p class="hint" id="py-explain" style="margin-top:10px"></p>
+    <div id="py-out"></div>
+  </div>
+
+  <div class="card">
+    <h2>Check payslip</h2>
+    <div class="dropzone dropzone-sm" id="py-drop">
+      <input type="file" id="py-file" accept=".pdf,application/pdf">
+      <div class="label">Upload lønseddel (PDF)</div>
+      <div class="sublabel">Read in your browser only. Nothing is uploaded or saved except the line amounts.</div>
+    </div>
+    <details class="more"><summary>Or paste the payslip text</summary>
+      <textarea id="py-paste" rows="6" placeholder="Paste the text of your lønseddel here"></textarea>
+      <button class="btn btn-ghost" id="py-paste-go" style="margin-top:8px">Check pasted text</button>
+    </details>
+    <div id="py-check"></div>
+  </div>
+
+  <div class="card">
+    <h2>Rosters on this device</h2>
+    <div id="rs-list"></div>
+    <div class="btn-row" style="margin-top:14px">
+      <label class="btn btn-ghost file-btn">+ Original roster<input type="file" id="rs-orig" accept=".txt,.rtf,.doc"></label>
+      <label class="btn btn-ghost file-btn">+ Current roster<input type="file" id="rs-act" accept=".txt,.rtf,.doc"></label>
+      <label class="btn btn-ghost file-btn">+ Payroll overview<input type="file" id="rs-pay" accept=".txt,.rtf,.doc"></label>
+    </div>
+    <p class="hint">The original roster (as first issued) tells Fridag work (OT2) from extra hours (OT1). The current roster is what you actually worked; without it, your logged shifts are used. The payroll overview (from LON) is Aviator's own calculation, so the app checks it line by line.</p>
+  </div>
+
+  <div class="card">
+    <details class="more" id="rt-wrap"><summary>Rates &amp; tax</summary>
+      <div class="rate-grid" id="rt-grid"></div>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn btn-ghost" id="rt-reset">Reset to payslip rates</button>
+      </div>
+      <p class="hint">Defaults are from your November 2026 lønseddel. Fradrag and tax % come from your skattekort.</p>
+    </details>
+  </div>
+</section>
 
 <script>
 const TZ       = 'Europe/Copenhagen';
@@ -903,7 +1061,7 @@ function generateICS(events) {
   const pad2 = n => String(n).padStart(2,'0');
   const localStamp = (iso, h, m) => iso.replace(/-/g,'') + 'T' + pad2(h) + pad2(m) + '00';
 
-  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-16f//EN',
+  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-17//EN',
     'CALSCALE:GREGORIAN','METHOD:PUBLISH',`X-WR-CALNAME:${CAL_NAME}`,`X-WR-TIMEZONE:${TZ}`
   ].join('\r\n') + '\r\n';
 
@@ -1038,6 +1196,669 @@ function calcPay() {
 ['in-ot1','in-ot2','in-lva','in-sva'].forEach(id =>
   document.getElementById(id).addEventListener('input', calcPay));
 calcPay();
+</script>
+<script>
+// ── ICS Buddy pay engine ────────────────────────────────────────────────
+// Reads an original (planned) and a current (worked) roster for one work month
+// and works out what the following month's payslip should contain.
+// Rules (from Kotz's Nov 2026 payslip vs Oct 2026 rosters):
+//  - Contract hours (130) are paid in the month itself; everything else in the
+//    month after: OT, Byt, supplements, LVA/SVA.
+//  - OT2 = hours worked on a Fridag. OT1 = hours beyond the planned shift
+//    (extensions, and shifts on a free non-Fridag day).
+//  - Byt: shifts you give away are deducted at the hourly rate ("træk"), swap
+//    shifts you work are paid at the hourly rate ("udbetalt"). A day whose 2nd
+//    line holds a date (e.g. 20261024) is a swap payback, not overtime.
+//  - KET(x) counts as x hours OT2 (assumption, matches Nov total).
+//  - Supplements on all worked hours: Sat 07-21, Sun 07-21, night 21-07.
+const PE = (() => {
+  const DEFAULT_RATES = {
+    hourly: 246.28, contractHours: 130, ot1: 346.85, ot2: 481.73,
+    sat: 15.00, sun: 30.00, night: 71.77, lva: 166.58, sva: 347.62,
+    pensionPct: 2, atp: 99, amPct: 8, taxPct: 38, fradrag: 10558, union: 15, feriePct: 12.5,
+  };
+  const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+  const MONTHS_DA = ['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'];
+
+  const pad = n => String(n).padStart(2, '0');
+  const keyOf = (y, m) => `${y}-${pad(m)}`;
+  const shiftKey = (key, d) => { let [y, m] = key.split('-').map(Number); m += d; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return keyOf(y, m); };
+  const monthName = key => { const [y, m] = key.split('-').map(Number); return MONTHS[m-1][0].toUpperCase() + MONTHS[m-1].slice(1) + ' ' + y; };
+
+  function clean(raw) {
+    return String(raw || '')
+      .replace(/\\'c6/gi,'Æ').replace(/\\'e6/gi,'æ').replace(/\\'d8/gi,'Ø').replace(/\\'f8/gi,'ø').replace(/\\'c5/gi,'Å').replace(/\\'e5/gi,'å')
+      .replace(/\\par\b/gi, '\n').replace(/\\[a-zA-Z]+-?\d*\s?/g, '').replace(/[{}]/g, '').replace(/\r/g, '').replace(/\x00/g, '');
+  }
+
+  // Month key (YYYY-MM) a roster belongs to
+  function monthKey(raw) {
+    const t = clean(raw);
+    const pp = t.match(/Overview \(\d+\)[\s\S]*?Period\s+(\d{4})(\d{2})\d{2}-/);
+    if (pp) return keyOf(+pp[1], +pp[2]);
+    const a = t.match(/\b(\d{4})\/(\d{2})\/\d{2}\s*:/);
+    if (a) return keyOf(+a[1], +a[2]);
+    const lower = t.toLowerCase();
+    for (let i = 0; i < 12; i++) {
+      const m = lower.match(new RegExp('\\b' + MONTHS[i] + '\\s+(\\d{4})'));
+      if (m) return keyOf(+m[1], i + 1);
+    }
+    return null;
+  }
+
+  const isPayroll = raw => /Overview \(\d+\)/.test(raw) && /Aktuelt\s+Oprindeligt/.test(raw);
+
+  // Altéa payroll overview → { key, act: days, orig: days, summary: {code: hours} }
+  function parsePayroll(raw) {
+    const t = clean(raw);
+    const pm = t.match(/Period\s+(\d{4})(\d{2})\d{2}-/);
+    const key = pm ? keyOf(+pm[1], +pm[2]) : null;
+    const act = {}, orig = {}, summary = {};
+    let cur = null;
+    const tok = x => SHIFT.test(x) || /^fridag$/i.test(x) || /^byt$/i.test(x) || ANN.test(x);
+    for (const line of t.split('\n')) {
+      const sm = line.match(/^(.+?)\s+\d{6}-\d{6}\s+(\d{4})\s+(-?[\d.]+)\s*$/);
+      if (sm) { summary[sm[2]] = (summary[sm[2]] || 0) + parseFloat(sm[3]); continue; }
+      if (/^(Page \d|Printet|Overview|Period|sdate|Salary base)/i.test(line.trim())) continue;
+      let rest = line, m = line.match(/^(\d{4})\/(\d{2})\/(\d{2})\s+(.*)$/);
+      if (m) { cur = `${m[1]}-${m[2]}-${m[3]}`; rest = m[4]; act[cur] = act[cur] || { lines: [[]] }; orig[cur] = orig[cur] || { lines: [[]] }; }
+      else if (!cur || !/^\s{6,}\S/.test(line)) continue;
+      const parts = rest.trim().split(/\s+/);
+      const a = parts[0], o = parts[1];
+      if (!a || !tok(a)) continue;
+      const bytRef = rest.match(/Byt\/([A-Z]{2,4})\/\d{8}/) || rest.match(/\d{8}\s+Byt\s+([A-Z]{2,4})/);
+      const A = act[cur].lines, O = orig[cur].lines;
+      if (/^byt$/i.test(a)) {                       // gave this planned shift away
+        if (!A[0].includes('Byt')) A[0].unshift('Byt');
+        if (o && SHIFT.test(o) && !O[0].includes(o)) O[0].push(o);
+        continue;
+      }
+      act[cur].bytA = act[cur].bytA || [];
+      if (act[cur].bytA.includes(a)) continue;      // repeat line of a swap shift (OT1/1374 rows)
+      if (bytRef && SHIFT.test(a)) {                // swap shift: worked a, colleague's shift o
+        act[cur].bytA.push(a);
+        if (!A[0].includes('Byt')) A[0].unshift('Byt');
+        if (!A[0].includes(a)) A[0].push(a);
+        if (!A.some((l, i) => i > 0 && l.includes(o))) A.push([`Byt/${bytRef[1]}/`, o]);
+        continue;
+      }
+      if (!A[0].includes(a)) A[0].push(a);
+      if (o && tok(o) && !O[0].includes(o)) O[0].push(o);
+    }
+    return { key, act, orig, summary };
+  }
+
+  // Roster → { 'YYYY-MM-DD': { lines: [[tokens]...] } }
+  function parseDays(raw) {
+    if (isPayroll(raw)) { const p = parsePayroll(raw); return { key: p.key, days: p.act }; }
+    const key = monthKey(raw);
+    const days = {}; let cur = null;
+    for (const line of clean(raw).split('\n')) {
+      if (!line.trim()) continue;
+      let iso = null, rest = null;
+      let m = line.match(/^\s*[A-Za-z]+\s+(\d{4})\/(\d{2})\/(\d{2})\s*:(.*)$/);
+      if (m) { iso = `${m[1]}-${m[2]}-${m[3]}`; rest = m[4]; }
+      else if (key && (m = line.match(/^\s*(\d{1,2})\s+(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b(.*)$/i))) {
+        iso = `${key}-${pad(+m[1])}`; rest = m[3];
+      }
+      if (iso) { cur = iso; days[iso] = days[iso] || { lines: [] }; days[iso].lines.push(rest.trim().split(/\s+/).filter(Boolean)); continue; }
+      if (cur && /^\s{6,}\S/.test(line) && !/^(Hours|Shift hours)/i.test(line.trim())) days[cur].lines.push(line.trim().split(/\s+/).filter(Boolean));
+      else if (/^\s*(Hours|Shift hours)/i.test(line)) cur = null;
+    }
+    return { key, days };
+  }
+
+  const SHIFT = /^(\d{2})(\d{2})-(\d{2})(\d{2})([A-Z]?)$/;
+  const ANN = /^([A-Za-z]{2,})\(([\d.,]+)\)$/;
+  const toMin = (h, m) => +h * 60 + +m;
+  const iv = t => { const m = t.match(SHIFT); let s = toMin(m[1], m[2]), e = toMin(m[3], m[4]); if (e <= s) e += 1440; return [s, e]; };
+  function merge(list) { const s = list.slice().sort((a, b) => a[0] - b[0]); const o = []; for (const x of s) { const l = o[o.length-1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else o.push([x[0], x[1]]); } return o; }
+  function sub(A, B) { let cur = merge(A); for (const [bs, be] of merge(B)) { const n = []; for (const [s, e] of cur) { if (be <= s || bs >= e) { n.push([s, e]); continue; } if (bs > s) n.push([s, bs]); if (be < e) n.push([be, e]); } cur = n; } return cur.filter(([s, e]) => e - s > 0); }
+  const hrs = L => L.reduce((a, [s, e]) => a + (e - s) / 60, 0);
+  const lbl = L => L.map(([s, e]) => `${pad(Math.floor(s % 1440 / 60))}:${pad(s % 60)}–${pad(Math.floor(e % 1440 / 60))}:${pad(e % 60)}`).join(', ');
+
+  // One day's lines → features
+  function dayInfo(d) {
+    const out = { fridag: false, byt: false, bytCode: null, recreated: false, payback: null, main: [], bytIv: [], ann: {}, mangler: false, notes: [] };
+    if (!d) return out;
+    d.lines.forEach((toks, i) => {
+      const isRecreated = toks.some(t => /^recreated$/i.test(t));
+      const bytTok = toks.find(t => /^byt(\b|\/)/i.test(t));
+      if (isRecreated) out.recreated = true;
+      if (bytTok) { out.byt = true; const c = bytTok.match(/^byt\/([A-Za-z]{2,4})/i); if (c) out.bytCode = c[1].toUpperCase(); }
+      for (const t of toks) {
+        if (/^fridag$/i.test(t)) out.fridag = true;
+        else if (/^mangler$/i.test(t)) out.mangler = true;
+        else if (/^20\d{6}$/.test(t) && i > 0) out.payback = `${t.slice(0,4)}-${t.slice(4,6)}-${t.slice(6,8)}`;
+        else if (ANN.test(t)) { const [, k, v] = t.match(ANN); out.ann[k.toUpperCase()] = (out.ann[k.toUpperCase()] || 0) + parseFloat(v.replace(',', '.')); }
+      }
+      const shifts = toks.filter(t => SHIFT.test(t)).map(iv);
+      if (isRecreated) return;                       // the replaced version of the day
+      if (i === 0) out.main.push(...shifts);
+      else if (bytTok && /\//.test(bytTok)) out.bytIv.push(...shifts);   // Byt/XXX line = the swap part
+      // other continuation-line shifts repeat the main line
+      if (i > 0 && !bytTok && !shifts.length) { const txt = toks.filter(t => !/^mangler$/i.test(t) && !/^20\d{6}$/.test(t)).join(' '); if (txt) out.notes.push(txt); }
+    });
+    out.raw = out.main.slice(); out.main = merge(out.main); out.bytIv = merge(out.bytIv);
+    if (out.byt && !out.bytIv.length) out.bytIv = out.main.slice();   // "Byt 1530-2130" with no Byt/XXX line
+    return out;
+  }
+
+  // Quarter-hour walk over worked intervals for supplements
+  function supplements(iso, list) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const base = Date.UTC(y, m - 1, d);
+    let sat = 0, sun = 0, night = 0;
+    for (const [s, e] of list) for (let t = s; t < e; t += 15) {
+      const dt = new Date(base + t * 60000), wd = dt.getUTCDay(), h = dt.getUTCHours();
+      if (h >= 21 || h < 7) night += 0.25;
+      else if (wd === 6) sat += 0.25;
+      else if (wd === 0) sun += 0.25;
+    }
+    return { sat, sun, night };
+  }
+
+  // Logged shifts → synthetic day lines on top of the original roster
+  function applyLog(origDays, log, key) {
+    const days = JSON.parse(JSON.stringify(origDays));
+    for (const s of log.filter(x => x.date.startsWith(key))) {
+      const t = `${s.start.replace(':','')}-${s.end.replace(':','')}`;
+      const d = days[s.date] = days[s.date] || { lines: [[]] };
+      if (s.type === 'give') { d.lines = [['Byt'], [`Byt/${s.code || 'XXX'}/`]]; continue; }
+      if (s.type === 'take') { d.lines[0] = ['Byt', t, ...d.lines[0].filter(x => !SHIFT.test(x))]; d.lines.push([`Byt/${s.code || 'XXX'}/`, t]); continue; }
+      d.lines[0] = [...d.lines[0], t];
+    }
+    return days;
+  }
+
+  // Main: work month analysis
+  function analyze({ origRaw, actRaw, log = [], key }) {
+    let O = origRaw ? parseDays(origRaw) : { days: {} };
+    let A = actRaw ? parseDays(actRaw) : null;
+    if (actRaw && isPayroll(actRaw)) { const p = parsePayroll(actRaw); A = { key: p.key, days: p.act }; if (!origRaw || isPayroll(origRaw)) O = { key: p.key, days: p.orig }; }
+    key = key || (A && A.key) || O.key;
+    const source = A ? 'roster' : 'log';
+    const actDays = A ? A.days : applyLog(O.days, log, key);
+    const [y, m] = key.split('-').map(Number);
+    const nDays = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const T = { ot1: 0, ot2: 0, bytIn: 0, bytOut: 0, sat: 0, sun: 0, night: 0, lva: 0, sva: 0, ket: 0, adm: 0, worked: 0 };
+    const rows = [];
+    for (let dd = 1; dd <= nDays; dd++) {
+      const iso = `${key}-${pad(dd)}`;
+      const o = dayInfo(O.days[iso]), a = dayInfo(actDays[iso]);
+      const planned = o.fridag ? [] : o.main;
+      const r = { iso, planned, worked: a.main, kind: [], ot1: 0, ot2: 0, bytIn: 0, bytOut: 0, flags: [], code: a.bytCode, notes: a.notes };
+      if (a.byt) {
+        // planned shifts you still worked (fully inside what you worked) are kept; the rest were given away
+        const pRaw = o.fridag ? [] : (o.raw || []);
+        const kept = pRaw.filter(p => sub([p], a.main).length === 0);
+        r.bytOut = hrs(merge(pRaw.filter(p => !kept.includes(p)))); r.bytIn = hrs(a.bytIv);
+        const extra = sub(sub(a.main, a.bytIv), kept);
+        if (extra.length) { r.ot1 = hrs(extra); r.otIv = extra; }
+        r.kind.push(r.bytIn ? 'Byt worked' : 'Byt given away');
+      } else if (a.payback) {
+        r.bytIn = hrs(a.main); r.kind.push(`Byt payback (for ${a.payback.slice(8)}.)`);
+      } else if (a.recreated) {
+        r.kind.push('Recreated');
+      } else if ((o.fridag || a.fridag) && a.main.length) {
+        r.ot2 = hrs(a.main); r.otIv = a.main; r.kind.push('Fridag work');
+      } else {
+        const gained = sub(a.main, planned);
+        if (gained.length) { r.ot1 = hrs(gained); r.otIv = gained; r.kind.push(planned.length ? 'Extended' : 'Extra on free day'); }
+        const lost = sub(planned, a.main);
+        if (lost.length && a.main.length) r.flags.push(`shorter than planned (${lbl(lost)})`);
+        if (lost.length && !a.main.length && !a.fridag && !Object.keys(a.ann).length) r.flags.push('planned shift missing');
+      }
+      if (a.ann.KET) { r.ot2 += a.ann.KET; r.ket = a.ann.KET; r.kind.push(`KET ${a.ann.KET}h`); }
+      if (a.mangler) r.flags.push('mangler (not registered yet)');
+      const sp = supplements(iso, a.main);
+      Object.assign(r, sp, { lva: a.ann.LVA || 0, sva: a.ann.SVA || 0, adm: (a.ann.ADM || 0) + (a.ann.AFS || 0) });
+      for (const k of ['ot1','ot2','bytIn','bytOut','sat','sun','night','lva','sva','adm']) T[k] += r[k] || 0;
+      T.ket += r.ket || 0; T.worked += hrs(a.main);
+      r.fridag = o.fridag || a.fridag;
+      rows.push(r);
+    }
+    for (const k in T) T[k] = Math.round(T[k] * 100) / 100;
+    return { key, source, totals: T, rows, hasOrig: !!origRaw, hasAct: !!actRaw };
+  }
+
+  // Expected payslip for pay month = work month + 1
+  function payslip(T, R) {
+    R = Object.assign({}, DEFAULT_RATES, R || {});
+    const L = [
+      { code: '1092', name: 'Overtime OT1', units: T.ot1, rate: R.ot1 },
+      { code: '1093', name: 'Overtime OT2', units: T.ot2, rate: R.ot2 },
+      { code: '1101', name: 'Hourly pay (contract)', units: R.contractHours, rate: R.hourly },
+      { code: '1335', name: 'Saturday 07–21', units: T.sat, rate: R.sat },
+      { code: '1336', name: 'Sunday 07–21', units: T.sun, rate: R.sun },
+      { code: '1365', name: 'Lille varsko (LVA)', units: T.lva, rate: R.lva },
+      { code: 'SVA',  name: 'Stor varsko (SVA)', units: T.sva, rate: R.sva },
+      { code: '1374', name: 'Night 21–07', units: T.night, rate: R.night },
+      { code: '1443', name: 'Byt hours paid', units: T.bytIn, rate: R.hourly },
+      { code: '1444', name: 'Byt hours deducted', units: -T.bytOut, rate: R.hourly },
+    ].map(l => ({ ...l, amount: Math.round(l.units * l.rate * 100) / 100 }));
+    const gross = Math.round(L.reduce((a, l) => a + l.amount, 0) * 100) / 100;
+    const pensionBase = gross * (1 + R.feriePct / 100);
+    const pension = Math.round(pensionBase * R.pensionPct) / 100;
+    const amBase = gross - pension - R.atp;
+    const am = Math.floor(amBase * R.amPct / 100);
+    const tax = Math.max(0, Math.floor((amBase - am - R.fradrag) * R.taxPct / 100));
+    const net = Math.round((gross - pension - R.atp - am - tax - R.union) * 100) / 100;
+    return { lines: L, gross, pension, atp: R.atp, am, tax, union: R.union, net };
+  }
+
+  // Payslip PDF text → { period, lines: {code: {units, rate, amount}}, nemkonto, oneOffs }
+  function parsePayslip(text) {
+    const num = s => parseFloat(s.replace(/\./g, '').replace(',', '.')) * (s.endsWith('-') ? -1 : 1);
+    const out = { period: null, lines: {}, nemkonto: null, feriekort: 0 };
+    const pm = text.match(/perioden\s+\d+\.\s*([a-zæøå]+)\s*-\s*\d+\.\s*([a-zæøå]+)\s+(\d{4})/i);
+    if (pm) { const i = MONTHS_DA.indexOf(pm[2].toLowerCase()); if (i >= 0) out.period = keyOf(+pm[3], i + 1); }
+    for (const raw of text.split('\n')) {
+      const line = raw.trim();
+      const nk = line.match(/NemKonto.*?([\d.]+,\d{2})\s*$/i);
+      if (nk) { out.nemkonto = num(nk[1]); continue; }
+      const m = line.match(/^(\d{4})\s+(.*)$/);
+      if (!m) continue;
+      const nums = m[2].match(/-?[\d.]*\d,\d{2}-?/g) || [];
+      const code = m[1];
+      const name = m[2].replace(/\s*-?[\d.]*\d,\d{2}-?/g, '').trim();
+      if (code === '8391') { out.feriekort += nums.length ? num(nums[nums.length-1]) : 0; continue; }
+      if (nums.length >= 3) out.lines[code] = { name, units: num(nums[nums.length-3]), rate: num(nums[nums.length-2]), amount: num(nums[nums.length-1]) };
+      else if (nums.length) out.lines[code] = out.lines[code] || { name, amount: num(nums[nums.length-1]) };
+    }
+    return out;
+  }
+
+  return { DEFAULT_RATES, isPayroll, parsePayroll, monthKey, shiftKey, monthName, parseDays, dayInfo, analyze, payslip, parsePayslip, hrs, lbl, sub, merge, iv };
+})();
+if (typeof module !== 'undefined') module.exports = PE;
+
+</script>
+<script>
+// ── ICS Buddy: shift log, pay forecast, payslip check ─────────────────────
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+  const kr = n => (Math.round(n * 100) / 100).toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const h = n => { const v = Math.round(n * 100) / 100; return (v % 1 ? v.toFixed(2).replace(/0$/, '') : String(v)).replace('.', ',') + 'h'; };
+  const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const dayLabel = iso => { const [y, m, d] = iso.split('-').map(Number); const dt = new Date(Date.UTC(y, m - 1, d)); return `${DOW[dt.getUTCDay()]} ${d}.${m}.`; };
+
+  // ── storage (per device; survives without it) ──
+  const store = {
+    get(k, def) { try { const v = localStorage.getItem('ib.' + k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
+    set(k, v) { try { localStorage.setItem('ib.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  };
+  let rosters = store.get('rosters', {});   // { 'YYYY-MM': { orig, act, origName, actName } }
+  let log = store.get('log', []);
+  let rates = Object.assign({}, PE.DEFAULT_RATES, store.get('rates', {}));
+  let lastSlip = null;
+
+  function saveRoster(raw, which, name) {
+    const key = PE.monthKey(raw);
+    if (!key) return null;
+    rosters[key] = rosters[key] || {};
+    rosters[key][which] = raw; rosters[key][which + 'Name'] = name || '';
+    store.set('rosters', rosters);
+    return key;
+  }
+
+  // ── tabs ──
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
+    document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== 'tab-' + b.dataset.tab);
+    try { localStorage.setItem('ib.tab', b.dataset.tab); } catch (e) {}
+    if (b.dataset.tab === 'pay') { renderRosters(); renderPay(); }
+    if (b.dataset.tab === 'shifts') { renderPreview(); renderLog(); }
+    window.scrollTo({ top: 0 });
+  }));
+
+  // Rosters uploaded on the Calendar tab are remembered too
+  if (typeof applyFilter === 'function') {
+    const orig = applyFilter;
+    applyFilter = function () {
+      orig.apply(this, arguments);
+      try {
+        if (actualRaw && originalRaw) {
+          // deriveOT treats the roster with more hours as the current one
+          const a = PE.analyze({ origRaw: originalRaw, actRaw: actualRaw }).totals.worked;
+          const b = PE.analyze({ origRaw: actualRaw, actRaw: originalRaw }).totals.worked;
+          if (a >= b) { saveRoster(actualRaw, 'act'); saveRoster(originalRaw, 'orig'); }
+          else { saveRoster(originalRaw, 'act'); saveRoster(actualRaw, 'orig'); }
+        } else if (actualRaw) saveRoster(actualRaw, 'act');
+      } catch (e) {}
+    };
+  }
+
+  // ── shift log ──
+  let lgType = 'extra';
+  const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+  $('lg-date').value = tomorrow();
+  document.querySelectorAll('#lg-type .chip').forEach(c => c.addEventListener('click', () => {
+    lgType = c.dataset.v;
+    document.querySelectorAll('#lg-type .chip').forEach(x => x.classList.toggle('on', x === c));
+    $('lg-code-wrap').hidden = lgType === 'extra';
+    if (lgType === 'give') prefillPlanned();
+    renderPreview();
+  }));
+  ['lg-date','lg-start','lg-end','lg-code'].forEach(id => $(id).addEventListener('input', () => { if (id === 'lg-date' && lgType === 'give') prefillPlanned(); renderPreview(); }));
+
+  function plannedFor(date) {
+    const r = rosters[date.slice(0, 7)];
+    if (!r || !r.orig) return null;
+    const d = PE.dayInfo(PE.parseDays(r.orig).days[date]);
+    return d;
+  }
+  function prefillPlanned() {
+    const d = plannedFor($('lg-date').value || '');
+    if (d && d.main.length) {
+      const [s, e] = d.main[0], f = m => `${String(Math.floor(m % 1440 / 60)).padStart(2,'0')}:${String(m % 60).padStart(2,'0')}`;
+      $('lg-start').value = f(s); $('lg-end').value = f(e);
+    }
+  }
+
+  // Classify one logged shift against the original roster
+  function classify(s) {
+    const len = (() => { if (!s.start || !s.end) return 0; const [a, b] = PE.iv(s.start.replace(':','') + '-' + s.end.replace(':','')); return (b - a) / 60; })();
+    const payMonth = PE.monthName(PE.shiftKey(s.date.slice(0, 7), 1));
+    const d = plannedFor(s.date);
+    if (s.type === 'give') {
+      const out = d && d.main.length ? PE.hrs(d.main) : len;
+      return { label: `Byt deducted ${h(out)}`, amount: -out * rates.hourly, payMonth, known: !!d };
+    }
+    if (s.type === 'take') return { label: `Byt paid ${h(len)}`, amount: len * rates.hourly, payMonth, known: true };
+    if (!d) return { label: `OT1 or OT2 · ${h(len)}`, amount: null, payMonth, known: false, len };
+    if (d.fridag) return { label: `Fridag → OT2 ${h(len)}`, amount: len * rates.ot2, payMonth, known: true, cls: 'ot2' };
+    const iv = PE.iv(s.start.replace(':','') + '-' + s.end.replace(':',''));
+    const gained = PE.hrs(PE.sub([iv], d.main));
+    return { label: d.main.length ? `Extension → OT1 ${h(gained)}` : `Free day → OT1 ${h(gained)}`, amount: gained * rates.ot1, payMonth, known: true, cls: 'ot1' };
+  }
+
+  function current() {
+    return { id: Date.now().toString(36), date: $('lg-date').value, start: $('lg-start').value, end: $('lg-end').value,
+      type: lgType, code: ($('lg-code').value || '').trim().toUpperCase(), note: $('lg-note').value.trim(), created: new Date().toISOString() };
+  }
+  function renderPreview() {
+    const s = current(), el = $('lg-preview');
+    if (!s.date || ((!s.start || !s.end) && s.type !== 'give')) { el.innerHTML = '<span class="hint" style="margin:0">Pick a date and times to see what it pays.</span>'; return; }
+    const c = classify(s);
+    if (c.amount == null) {
+      el.innerHTML = `<b>${esc(c.label)}</b><br><span class="warn">No original roster for ${esc(PE.monthName(s.date.slice(0,7)))} on this device</span>, so I can't tell if it's a Fridag (OT2) or a free day (OT1). Add it under Pay → Rosters.<br>≈ ${kr(c.len * rates.ot1)}–${kr(c.len * rates.ot2)} kr on the <b>${esc(c.payMonth)}</b> payslip.`;
+    } else {
+      el.innerHTML = `<b>${esc(c.label)}</b> · ${c.amount < 0 ? '−' : '≈ '}${kr(Math.abs(c.amount))} kr before tax<br>Shows up on the <b>${esc(c.payMonth)}</b> payslip.`;
+    }
+  }
+
+  function addLog(andCal) {
+    const s = current(), st = $('lg-status');
+    if (!s.date || (s.type !== 'give' && (!s.start || !s.end))) { st.className = 'status error show'; st.textContent = 'Add a date, a start and an end time.'; return; }
+    log.push(s); log.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    const ok = store.set('log', log);
+    st.className = 'status success show';
+    st.textContent = ok ? `Saved ${dayLabel(s.date)} ${s.start || ''}${s.end ? '–' + s.end : ''}.` : 'Saved for now, but this browser won\'t keep it after you close the page.';
+    if (andCal && s.type !== 'give') downloadShift(s);
+    $('lg-note').value = '';
+    renderLog();
+  }
+  $('lg-save').addEventListener('click', () => addLog(false));
+  $('lg-save-cal').addEventListener('click', () => addLog(true));
+
+  function onRoster(s) {
+    const r = rosters[s.date.slice(0, 7)];
+    if (!r || !r.act) return null;
+    const d = PE.dayInfo(PE.parseDays(r.act).days[s.date]);
+    if (s.type === 'give') return d.byt && !d.bytIv.length;
+    const iv = PE.iv(s.start.replace(':','') + '-' + s.end.replace(':',''));
+    return PE.sub([iv], d.main).length === 0;
+  }
+
+  function renderLog() {
+    const el = $('lg-list');
+    if (!log.length) { el.innerHTML = '<div class="empty-state">No shifts logged yet. When you say yes to an extra shift, log it here.</div>'; return; }
+    const by = {};
+    for (const s of log) (by[s.date.slice(0, 7)] = by[s.date.slice(0, 7)] || []).push(s);
+    el.innerHTML = Object.keys(by).sort().reverse().map(k => {
+      const items = by[k];
+      const cs = items.map(classify), unknown = cs.some(c => c.amount == null);
+      const total = cs.reduce((a, c) => a + (c.amount || 0), 0);
+      const pm = esc(PE.monthName(PE.shiftKey(k, 1)).split(' ')[0]);
+      const sum = unknown ? `add the original roster to see the ${pm} pay` : `≈ ${kr(total)} kr on ${pm} payslip`;
+      return `<div class="month-h">${esc(PE.monthName(k))} <span>· ${items.length} logged · ${sum}</span></div>` +
+        items.map(s => {
+          const c = classify(s), on = onRoster(s);
+          const status = on == null ? '' : on ? '<span class="ok">✓ on roster</span>' : '<span class="warn">not on roster yet</span>';
+          const typ = s.type === 'extra' ? 'Extra' : s.type === 'take' ? `Swap in${s.code ? ' · ' + esc(s.code) : ''}` : `Swap out${s.code ? ' · ' + esc(s.code) : ''}`;
+          return `<div class="lg-row"><div class="when">${dayLabel(s.date)} ${esc(s.start || '')}${s.end ? '–' + esc(s.end) : ''} <span class="badge badge-${c.cls || 'shift'}">${esc(c.label)}</span></div>
+            <div class="meta">${typ}${s.note ? ' · ' + esc(s.note) : ''} ${status}</div>
+            <div class="acts">${s.type !== 'give' ? `<button class="icon-btn" data-cal="${s.id}" title="Add to calendar">📅</button>` : ''}<button class="icon-btn danger" data-del="${s.id}" title="Delete">✕</button></div></div>`;
+        }).join('');
+    }).join('');
+    el.querySelectorAll('[data-cal]').forEach(b => b.addEventListener('click', () => downloadShift(log.find(x => x.id === b.dataset.cal))));
+    el.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+      if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Delete?'; setTimeout(() => { b.classList.remove('armed'); b.textContent = '✕'; }, 3000); return; }
+      log = log.filter(x => x.id !== b.dataset.del); store.set('log', log); renderLog();
+    }));
+  }
+
+  // One shift → .ics file (stable UID, so re-adding the same shift updates it)
+  function downloadShift(s) {
+    if (!s || !s.start || !s.end) return;
+    const [a, b] = PE.iv(s.start.replace(':','') + '-' + s.end.replace(':',''));
+    const endDate = b >= 1440 ? addDays(s.date, 1) : s.date;
+    const stamp = (iso, m) => iso.replace(/-/g, '') + 'T' + String(Math.floor(m % 1440 / 60)).padStart(2,'0') + String(m % 60).padStart(2,'0') + '00';
+    const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const what = s.type === 'take' ? `Byt${s.code ? ' ' + s.code : ''}` : 'Extra';
+    const ascii = t => String(t).replace(/[æÆ]/g,'ae').replace(/[øØ]/g,'oe').replace(/[åÅ]/g,'aa').replace(/[^\x20-\x7E]/g,'').replace(/[\\;,]/g, m => '\\' + m);
+    const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS shift//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
+      `UID:log-${s.date.replace(/-/g,'')}-${s.start.replace(':','')}${s.end.replace(':','')}@kungkotz.ics`, `DTSTAMP:${now}`,
+      `DTSTART:${stamp(s.date, a)}`, `DTEND:${stamp(endDate, b)}`, 'TRANSP:OPAQUE','X-MICROSOFT-CDO-BUSYSTATUS:BUSY',
+      `SUMMARY:${ascii(`${s.start.replace(':','')}-${s.end.replace(':','')} (${what})`)}`];
+    if (s.note) L.push(`DESCRIPTION:${ascii(s.note)}`);
+    L.push('BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY','DESCRIPTION:Reminder','END:VALARM','END:VEVENT','END:VCALENDAR');
+    const blob = new Blob([L.join('\r\n') + '\r\n'], { type: 'text/calendar' });
+    const url = URL.createObjectURL(blob), aEl = document.createElement('a');
+    aEl.href = url; aEl.download = `shift-${s.date}.ics`; document.body.appendChild(aEl); aEl.click(); aEl.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  // ── pay ──
+  function monthsAvailable() {
+    const ks = new Set();
+    Object.keys(rosters).forEach(k => ks.add(PE.shiftKey(k, 1)));
+    log.forEach(s => ks.add(PE.shiftKey(s.date.slice(0, 7), 1)));
+    const d = new Date(); ks.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+    return [...ks].sort().reverse();
+  }
+  function fillMonths(keep) {
+    const sel = $('py-month'), ks = monthsAvailable(), was = keep || sel.value;
+    sel.innerHTML = ks.map(k => `<option value="${k}">${PE.monthName(k)}</option>`).join('');
+    if (ks.includes(was) && (keep || userPicked)) sel.value = was;
+    else {
+      // default: the newest pay month that has any data
+      const withData = ks.find(k => rosters[PE.shiftKey(k, -1)] || log.some(s => s.date.startsWith(PE.shiftKey(k, -1))));
+      sel.value = withData || (ks.includes(was) ? was : ks[0]);
+    }
+  }
+  let userPicked = false;
+  $('py-month').addEventListener('change', () => { userPicked = true; renderPay(true); });
+
+  function analysisFor(payKey) {
+    const wk = PE.shiftKey(payKey, -1), r = rosters[wk] || {};
+    const wl = log.filter(s => s.date.startsWith(wk));
+    if (!r.orig && !r.act && !r.payroll && !wl.length) return null;
+    const act = r.act || r.payroll;
+    const res = PE.analyze({ origRaw: r.orig || r.payroll || r.act || '', actRaw: act, log: wl, key: wk });
+    res.altea = r.payroll ? PE.parsePayroll(r.payroll).summary : null;
+    res.logCount = wl.length;
+    return res;
+  }
+
+  function renderPay(fromSelect) {
+    if (!fromSelect) fillMonths();
+    const payKey = $('py-month').value, wk = PE.shiftKey(payKey, -1);
+    const A = analysisFor(payKey), out = $('py-out');
+    $('py-explain').innerHTML = `Base pay for <b>${PE.monthName(payKey)}</b> (${rates.contractHours}h) plus everything extra you worked in <b>${PE.monthName(wk)}</b>: overtime, swaps, supplements and varsko.`;
+    if (!A) { out.innerHTML = `<div class="empty-state">No roster or logged shifts for ${PE.monthName(wk)} yet.<br>Add rosters below, or log shifts on the Shifts tab.</div>`; return; }
+    const r = rosters[wk] || {};
+    const P = PE.payslip(A.totals, rates);
+    const pills = [
+      r.orig ? '<span class="pill ok">✓ original roster</span>' : '<span class="pill warn">no original roster · OT1/OT2 split is a guess</span>',
+      r.act ? '<span class="pill ok">✓ current roster</span>' : r.payroll ? '' : `<span class="pill warn">no current roster · using ${A.logCount} logged shift${A.logCount === 1 ? '' : 's'}</span>`,
+      r.payroll ? '<span class="pill ok">✓ Aviator payroll</span>' : '',
+    ].filter(Boolean);
+    if (r.payroll && !r.orig) pills[0] = '';
+    const AL = A.altea, ALC = ['1092','1093','1335','1336','1374','1443','1444'];
+    let alteaDiff = 0;
+    const rows = P.lines.filter(l => l.units || l.code === '1101' || (AL && AL[l.code])).map(l => {
+      let al = '';
+      if (AL) {
+        if (!ALC.includes(l.code)) al = '<td class="n"></td>';
+        else { const v = AL[l.code] || 0, ok = Math.abs(v - l.units) < 0.01; if (!ok) alteaDiff++;
+          al = `<td class="n ${ok ? 'ok' : 'bad'}">${ok ? '✓' : String(v).replace('.', ',')}</td>`; }
+      }
+      return `<tr><td class="code">${l.code}</td><td>${esc(l.name)}</td><td class="n">${String(Math.round(l.units * 100) / 100).replace('.', ',')}</td>${al}<td class="n">${kr(l.amount)}</td></tr>`;
+    }).join('');
+    const pad = AL ? '<td></td>' : '';
+    const ded = [['Pension (your 2%)', -P.pension], ['ATP', -P.atp], ['AM-bidrag 8%', -P.am], ['A-skat', -P.tax], ['Personaleforening', -P.union]]
+      .map(([n, v]) => `<tr><td class="code"></td><td>${n}</td><td></td><td class="n">${kr(v)}</td></tr>`).join('');
+    const flagged = A.rows.filter(d => d.flags.length);
+    const days = A.rows.filter(d => d.kind.length || d.flags.length).map(d =>
+      `<tr><td>${dayLabel(d.iso)}</td><td>${esc(d.kind.join(', ') || '—')}${d.flags.length ? `<br><span class="warn">${esc(d.flags.join('; '))}</span>` : ''}</td><td class="n">${[d.ot1 ? 'OT1 ' + h(d.ot1) : '', d.ot2 ? 'OT2 ' + h(d.ot2) : '', d.bytIn ? '+Byt ' + h(d.bytIn) : '', d.bytOut ? '−Byt ' + h(d.bytOut) : ''].filter(Boolean).join('<br>')}</td></tr>`).join('');
+    out.innerHTML = `<div class="src">${pills.join('')}</div>
+      ${AL ? `<div class="verdict ${alteaDiff ? 'warn' : 'ok'}">${alteaDiff ? `<b class="warn">Aviator's payroll differs on ${alteaDiff} line${alteaDiff > 1 ? 's' : ''}</b> from your rosters. The Aviator column shows their number.` : '<b class="ok">✓ Aviator\'s payroll agrees</b> with your rosters on every line.'}</div>` : ''}
+      <table class="pay-tbl"><thead><tr><th class="code"></th><th>Line</th><th class="n">Units</th>${AL ? '<th class="n">Aviator</th>' : ''}<th class="n">kr</th></tr></thead><tbody>
+      ${rows}<tr class="sum"><td class="code"></td><td>Gross</td><td></td>${pad}<td class="n">${kr(P.gross)}</td></tr>${ded.replace(/<td><\/td><td class="n">/g, '<td></td>' + pad + '<td class="n">')}
+      <tr class="net"><td class="code"></td><td>Expected net pay</td><td></td>${pad}<td class="n">${kr(P.net)}</td></tr></tbody></table>
+      <p class="hint">Net leaves out one-offs like feriekort payouts. Supplements on public holidays aren't counted.</p>
+      ${days ? `<details class="more"${flagged.length ? ' open' : ''}><summary>Day by day (${PE.monthName(wk)})${flagged.length ? ` · ${flagged.length} to check` : ''}</summary><table class="day-tbl">${days}</table></details>` : ''}`;
+    if (lastSlip && lastSlip.period === payKey) renderCheck();
+  }
+
+  // ── rosters list + uploads ──
+  function renderRosters() {
+    const ks = Object.keys(rosters).sort().reverse(), el = $('rs-list');
+    if (!ks.length) { el.innerHTML = '<div class="empty-state">No rosters saved yet.</div>'; return; }
+    el.innerHTML = ks.map(k => `<div class="rs-row"><span><b>${PE.monthName(k)}</b></span><span>${rosters[k].orig ? '<span class="ok">✓ original</span>' : '<span class="warn">no original</span>'} · ${rosters[k].act ? '<span class="ok">✓ current</span>' : '<span class="warn">no current</span>'}${rosters[k].payroll ? ' · <span class="ok">✓ payroll</span>' : ''} <button class="icon-btn danger" data-rdel="${k}" title="Remove">✕</button></span></div>`).join('');
+    el.querySelectorAll('[data-rdel]').forEach(b => b.addEventListener('click', () => {
+      if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Remove?'; setTimeout(() => { b.classList.remove('armed'); b.textContent = '✕'; }, 3000); return; }
+      delete rosters[b.dataset.rdel]; store.set('rosters', rosters); renderRosters(); renderPay();
+    }));
+  }
+  function readUpload(input, which) {
+    input.addEventListener('change', () => {
+      const f = input.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = e => {
+        const key = saveRoster(e.target.result, PE.isPayroll(e.target.result) ? 'payroll' : which, f.name);
+        if (!key) { $('py-out').insertAdjacentHTML('afterbegin', '<div class="status error show">Couldn\'t find the month in that file.</div>'); return; }
+        renderRosters(); fillMonths(PE.shiftKey(key, 1)); renderPay(true); input.value = '';
+      };
+      rd.readAsText(f, 'latin1');
+    });
+  }
+  readUpload($('rs-orig'), 'orig'); readUpload($('rs-act'), 'act'); readUpload($('rs-pay'), 'payroll');
+
+  // ── rates ──
+  const RATE_FIELDS = [['hourly','Hourly kr'],['contractHours','Contract h'],['ot1','OT1 kr/h'],['ot2','OT2 kr/h'],['sat','Saturday kr/h'],['sun','Sunday kr/h'],['night','Night kr/h'],['lva','LVA kr'],['sva','SVA kr'],['pensionPct','Pension %'],['atp','ATP kr'],['amPct','AM %'],['taxPct','Tax %'],['fradrag','Fradrag kr'],['union','Personaleforen. kr']];
+  function renderRates() {
+    $('rt-grid').innerHTML = RATE_FIELDS.map(([k, n]) => `<label class="fld">${n}<input type="number" step="0.01" inputmode="decimal" data-rate="${k}" value="${rates[k]}"></label>`).join('');
+    $('rt-grid').querySelectorAll('[data-rate]').forEach(i => i.addEventListener('input', () => {
+      const v = parseFloat(i.value); if (isNaN(v)) return;
+      rates[i.dataset.rate] = v; store.set('rates', rates); renderPay(true); renderPreview();
+    }));
+  }
+  $('rt-reset').addEventListener('click', () => { rates = Object.assign({}, PE.DEFAULT_RATES); store.set('rates', {}); renderRates(); renderPay(true); });
+
+  // ── payslip check ──
+  let pdfjsReady = null;
+  function loadPdfJs() {
+    if (pdfjsReady) return pdfjsReady;
+    pdfjsReady = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(window.pdfjsLib); };
+      s.onerror = () => { pdfjsReady = null; rej(new Error('Could not load the PDF reader')); };
+      document.head.appendChild(s);
+    });
+    return pdfjsReady;
+  }
+  async function pdfText(file) {
+    const lib = await loadPdfJs();
+    const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+    let text = '';
+    for (let p = 1; p <= doc.numPages; p++) {
+      const items = (await (await doc.getPage(p)).getTextContent()).items.filter(i => i.str.trim());
+      const rows = [];
+      for (const it of items) {
+        const y = it.transform[5], x = it.transform[4];
+        let row = rows.find(r => Math.abs(r.y - y) < 3);
+        if (!row) rows.push(row = { y, parts: [] });
+        row.parts.push({ x, s: it.str });
+      }
+      rows.sort((a, b) => b.y - a.y);
+      text += rows.map(r => r.parts.sort((a, b) => a.x - b.x).map(p => p.s.trim()).join(' ')).join('\n') + '\n';
+    }
+    return text;
+  }
+  function useSlip(text) {
+    const s = PE.parsePayslip(text);
+    if (!Object.keys(s.lines).length) { $('py-check').innerHTML = '<div class="status error show">I couldn\'t read any payslip lines from that.</div>'; return; }
+    lastSlip = s;
+    if (s.period) { fillMonths(s.period); $('py-month').value = s.period; }
+    renderPay(true); renderCheck();
+  }
+  $('py-file').addEventListener('change', async () => {
+    const f = $('py-file').files[0]; if (!f) return;
+    $('py-check').innerHTML = '<p class="hint">Reading payslip…</p>';
+    try { useSlip(await pdfText(f)); }
+    catch (e) { $('py-check').innerHTML = `<div class="status error show">${esc(e.message)}. Try pasting the text instead.</div>`; }
+    $('py-file').value = '';
+  });
+  $('py-paste-go').addEventListener('click', () => useSlip($('py-paste').value));
+
+  function renderCheck() {
+    const s = lastSlip, payKey = $('py-month').value, el = $('py-check');
+    if (!s) return;
+    if (s.period && s.period !== payKey) { el.innerHTML = `<p class="hint">That payslip is for ${PE.monthName(s.period)}. Pick it above to compare.</p>`; return; }
+    const A = analysisFor(payKey);
+    if (!A) { el.innerHTML = `<p class="hint">Add the ${PE.monthName(PE.shiftKey(payKey, -1))} rosters to compare this payslip.</p>`; return; }
+    const P = PE.payslip(A.totals, rates);
+    const diffs = [];
+    const rows = P.lines.map(l => {
+      const got = s.lines[l.code] || (l.code === 'SVA' ? null : null);
+      const gu = got && got.units != null ? got.units : 0, ga = got ? got.amount : 0;
+      if (!got && !l.units) return '';
+      const du = Math.round((gu - l.units) * 100) / 100, da = Math.round((ga - l.amount) * 100) / 100;
+      const ok = Math.abs(du) < 0.01 && Math.abs(da) < 1;
+      if (!ok) diffs.push({ code: l.code, name: l.name, du, da });
+      return `<tr><td class="code">${l.code}</td><td>${esc(l.name)}</td><td class="n">${String(Math.round(l.units * 100) / 100).replace('.', ',')}</td><td class="n">${String(gu).replace('.', ',')}</td><td class="n ${ok ? 'ok' : 'bad'}">${ok ? '✓' : (da > 0 ? '+' : '') + kr(da)}</td></tr>`;
+    }).join('');
+    const slipNet = s.nemkonto != null ? Math.round((s.nemkonto - s.feriekort) * 100) / 100 : null;
+    const netDiff = slipNet != null ? Math.round((slipNet - P.net) * 100) / 100 : null;
+    // explain the common pattern: hours paid as OT2 that the roster says are OT1
+    const o1 = diffs.find(d => d.code === '1092'), o2 = diffs.find(d => d.code === '1093');
+    let why = '';
+    if (o1 && o2 && Math.abs(o1.du + o2.du) < 0.01) {
+      const x = Math.abs(o1.du);
+      const cand = A.rows.filter(d => Math.abs((o1.du < 0 ? d.ot1 : d.ot2) - x) < 0.01).map(d => dayLabel(d.iso));
+      why = `<br>${h(x)} were paid as <b>${o1.du < 0 ? 'OT2' : 'OT1'}</b> where your roster says <b>${o1.du < 0 ? 'OT1' : 'OT2'}</b>${cand.length ? ` (matches ${cand.join(' or ')})` : ''}. Worth ${kr(Math.abs(o1.da + o2.da))} kr ${o1.du < 0 ? 'in your favour' : 'less than expected'}.`;
+    }
+    const verdict = !diffs.length
+      ? `<div class="verdict ok"><b class="ok">✓ Everything matches.</b> Every line on your ${PE.monthName(payKey)} payslip agrees with your rosters.</div>`
+      : `<div class="verdict warn"><b class="warn">${diffs.length} line${diffs.length > 1 ? 's' : ''} differ${diffs.length > 1 ? '' : 's'}</b> from what your rosters say.${why}</div>`;
+    el.innerHTML = verdict + `<table class="pay-tbl"><thead><tr><th class="code"></th><th>Line</th><th class="n">Expected</th><th class="n">Payslip</th><th class="n">Diff kr</th></tr></thead><tbody>${rows}
+      ${slipNet != null ? `<tr class="sum"><td class="code"></td><td>Net pay (excl. feriekort)</td><td class="n">${kr(P.net)}</td><td class="n">${kr(slipNet)}</td><td class="n ${Math.abs(netDiff) < 1 ? 'ok' : 'warn'}">${Math.abs(netDiff) < 1 ? '✓' : (netDiff > 0 ? '+' : '') + kr(netDiff)}</td></tr>` : ''}</tbody></table>
+      ${s.feriekort ? `<p class="hint">This payslip also paid ${kr(s.feriekort)} kr feriekort net, on top of the comparison above.</p>` : ''}`;
+  }
+
+  // ── init ──
+  renderRates(); renderRosters(); renderLog(); renderPreview(); fillMonths();
+  try { const t = localStorage.getItem('ib.tab'); if (t && t !== 'cal') document.querySelector(`.tab[data-tab="${t}"]`)?.click(); } catch (e) {}
+})();
+
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
