@@ -261,6 +261,7 @@
   #rt-wrap { margin-top: 0; }
   .rate-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
   .verdict { margin: 14px 0 10px; padding: 12px 14px; border-radius: 8px; font-family: var(--num); font-size: 0.86rem; line-height: 1.5; border: 1px solid var(--border); background: var(--bg); }
+  .verdict .why { margin: 8px 0 0 18px; display: grid; gap: 8px; }
   .verdict.ok { border-color: color-mix(in srgb, var(--success) 45%, transparent); }
   .verdict.warn { border-color: color-mix(in srgb, #d9912a 50%, transparent); }
   .day-tbl td { font-family: var(--num); font-size: 0.74rem; padding: 6px 6px; vertical-align: top; }
@@ -270,6 +271,33 @@
     .card { padding: 20px 16px; }
     .pay-tbl .code { display: none; }
   }
+
+  .tab-intro { width: 100%; max-width: 640px; margin: -6px 0 16px; padding: 0 4px; font-family: var(--num); font-size: 0.86rem; line-height: 1.5; color: color-mix(in srgb, var(--accent) 55%, var(--text)); }
+  .lead { font-family: var(--num); font-size: 0.9rem; line-height: 1.5; margin: -4px 0 16px; color: var(--text); }
+  .steps { list-style: none; display: grid; gap: 0; }
+  .step { position: relative; padding: 0 0 18px 44px; }
+  .step:not(:last-child)::before { content: ''; position: absolute; left: 14px; top: 32px; bottom: 4px; width: 2px; background: var(--border); }
+  .step-h { display: flex; align-items: center; gap: 12px; margin-left: -44px; min-height: 30px; }
+  .step-n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-family: var(--num); font-weight: 700; font-size: 0.85rem; border: 2px solid var(--border); color: var(--muted); background: var(--surface); flex: none; }
+  .step-t { font-family: var(--num); font-weight: 700; font-size: 0.98rem; color: var(--muted); }
+  .step.current .step-n { border-color: var(--accent); color: #fff; background: var(--accent); }
+  .step.current .step-t { color: var(--text); }
+  .step.done .step-n { border-color: var(--success); background: var(--success); color: transparent; position: relative; }
+  .step.done .step-n::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; }
+  .step.done .step-t { color: var(--text); }
+  .step.locked .step-b { display: none; }
+  .step-b, .step-done { margin-top: 8px; }
+  .step .why { font-family: var(--num); font-size: 0.82rem; line-height: 1.5; color: var(--muted); margin-bottom: 10px; }
+  .step-done { font-family: var(--num); font-size: 0.86rem; display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .link-btn { border: 0; background: none; color: var(--accent); font-family: var(--num); font-size: 0.82rem; cursor: pointer; padding: 0; text-decoration: underline; }
+  .up-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); margin-top: 8px; font-family: var(--num); }
+  .up-row .t { font-size: 0.88rem; font-weight: 600; }
+  .up-row .d { font-size: 0.75rem; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .up-row.ok-row { border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+  .up-btn { position: relative; overflow: hidden; flex: none; border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 7px; padding: 8px 12px; font-family: var(--num); font-weight: 600; font-size: 0.8rem; cursor: pointer; }
+  .up-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .or { text-align: center; font-family: var(--num); font-size: 0.75rem; color: var(--muted); margin: 10px 0 2px; }
+  .big-net { font-family: var(--num); font-size: 1.6rem; font-weight: 700; color: var(--success); }
 </style>
 </head>
 <body>
@@ -277,7 +305,7 @@
 <header>
   <h1>ICS Buddy</h1>
   <p>Roster to calendar, extra shifts and payslip check</p>
-  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-17b</b> · <span style="color:var(--success)">shifts + pay</span></p>
+  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-17d</b> · <span style="color:var(--success)">guided pay check</span></p>
 </header>
 
 <nav class="tabs" role="tablist">
@@ -286,6 +314,7 @@
   <button class="tab" data-tab="pay" role="tab">Pay</button>
 </nav>
 <section class="panel" id="tab-cal">
+<p class="tab-intro">Turn your Altéa roster into calendar events for Outlook or your phone.</p>
 
 
 <div class="card">
@@ -362,6 +391,7 @@
 </section>
 
 <section class="panel" id="tab-shifts" hidden>
+<p class="tab-intro">Said yes to an extra shift or a swap? Log it right away. It goes in your calendar, and the Pay tab uses it to check you get paid.</p>
   <div class="card">
     <h2>Log a shift</h2>
     <div class="form-grid">
@@ -395,7 +425,39 @@
 
 <section class="panel" id="tab-pay" hidden>
   <div class="card">
-    <h2>Expected payslip</h2>
+    <h2>Check your payslip</h2>
+    <p class="lead">Payslip just arrived? Follow the three steps and I'll tell you if it's right, and if not, which day to look at.</p>
+    <ol class="steps">
+      <li class="step" id="st1">
+        <div class="step-h"><span class="step-n">1</span><span class="step-t">Upload your payslip</span></div>
+        <div class="step-b" id="st1-b">
+          <p class="why">The lønseddel PDF from Aviator. It's read on your device only and never uploaded.</p>
+          <div class="dropzone dropzone-sm" id="py-drop">
+            <input type="file" id="py-file" accept=".pdf,application/pdf">
+            <div class="label">Choose payslip PDF</div>
+          </div>
+          <details class="more"><summary>PDF won't open? Paste the text instead</summary>
+            <textarea id="py-paste" rows="6" placeholder="Paste the text of your lønseddel here"></textarea>
+            <button class="btn btn-ghost" id="py-paste-go" style="margin-top:8px">Use pasted text</button>
+          </details>
+        </div>
+        <div class="step-done" id="st1-d" hidden></div>
+      </li>
+      <li class="step" id="st2">
+        <div class="step-h"><span class="step-n">2</span><span class="step-t" id="st2-t">Add last month's roster</span></div>
+        <div class="step-b" id="st2-b"></div>
+        <div class="step-done" id="st2-d" hidden></div>
+      </li>
+      <li class="step" id="st3">
+        <div class="step-h"><span class="step-n">3</span><span class="step-t">See the result</span></div>
+        <div class="step-b" id="py-check"></div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>What to expect next</h2>
+    <p class="lead">Before the payslip comes, see what it should say, based on your rosters and logged shifts.</p>
     <div class="form-grid">
       <label class="fld fld-wide">Payslip for<select id="py-month"></select></label>
     </div>
@@ -404,32 +466,15 @@
   </div>
 
   <div class="card">
-    <h2>Check payslip</h2>
-    <div class="dropzone dropzone-sm" id="py-drop">
-      <input type="file" id="py-file" accept=".pdf,application/pdf">
-      <div class="label">Upload lønseddel (PDF)</div>
-      <div class="sublabel">Read in your browser only. Nothing is uploaded or saved except the line amounts.</div>
-    </div>
-    <details class="more"><summary>Or paste the payslip text</summary>
-      <textarea id="py-paste" rows="6" placeholder="Paste the text of your lønseddel here"></textarea>
-      <button class="btn btn-ghost" id="py-paste-go" style="margin-top:8px">Check pasted text</button>
-    </details>
-    <div id="py-check"></div>
-  </div>
-
-  <div class="card">
-    <h2>Rosters on this device</h2>
-    <div id="rs-list"></div>
-    <div class="btn-row" style="margin-top:14px">
-      <label class="btn btn-ghost file-btn">+ Original roster<input type="file" id="rs-orig" accept=".txt,.rtf,.doc"></label>
-      <label class="btn btn-ghost file-btn">+ Current roster<input type="file" id="rs-act" accept=".txt,.rtf,.doc"></label>
-      <label class="btn btn-ghost file-btn">+ Payroll overview<input type="file" id="rs-pay" accept=".txt,.rtf,.doc"></label>
-    </div>
-    <p class="hint">The original roster (as first issued) tells Fridag work (OT2) from extra hours (OT1). The current roster is what you actually worked; without it, your logged shifts are used. The payroll overview (from LON) is Aviator's own calculation, so the app checks it line by line.</p>
-  </div>
-
-  <div class="card">
-    <details class="more" id="rt-wrap"><summary>Rates &amp; tax</summary>
+    <details class="more" id="rt-wrap"><summary>Saved files &amp; rates</summary>
+      <div class="month-h" style="margin-top:14px">Rosters on this device</div>
+      <div id="rs-list"></div>
+      <div class="btn-row">
+        <label class="btn btn-ghost file-btn">+ Original roster<input type="file" id="rs-orig" accept=".txt,.rtf,.doc"></label>
+        <label class="btn btn-ghost file-btn">+ Current roster<input type="file" id="rs-act" accept=".txt,.rtf,.doc"></label>
+        <label class="btn btn-ghost file-btn">+ Payroll overview<input type="file" id="rs-pay" accept=".txt,.rtf,.doc"></label>
+      </div>
+      <div class="month-h" style="margin-top:18px">Rates &amp; tax</div>
       <div class="rate-grid" id="rt-grid"></div>
       <div class="btn-row" style="margin-top:12px">
         <button class="btn btn-ghost" id="rt-reset">Reset to payslip rates</button>
@@ -1062,7 +1107,7 @@ function generateICS(events) {
   const pad2 = n => String(n).padStart(2,'0');
   const localStamp = (iso, h, m) => iso.replace(/-/g,'') + 'T' + pad2(h) + pad2(m) + '00';
 
-  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-17b//EN',
+  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-17d//EN',
     'CALSCALE:GREGORIAN','METHOD:PUBLISH',`X-WR-CALNAME:${CAL_NAME}`,`X-WR-TIMEZONE:${TZ}`
   ].join('\r\n') + '\r\n';
 
@@ -1493,7 +1538,7 @@ if (typeof module !== 'undefined') module.exports = PE;
   let rosters = store.get('rosters', {});   // { 'YYYY-MM': { orig, act, origName, actName } }
   let log = store.get('log', []);
   let rates = Object.assign({}, PE.DEFAULT_RATES, store.get('rates', {}));
-  let lastSlip = null, extraMonth = null;
+  let lastSlip = store.get('slip', null), extraMonth = null;
 
   function saveRoster(raw, which, name) {
     const key = PE.monthKey(raw);
@@ -1509,7 +1554,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
     document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== 'tab-' + b.dataset.tab);
     try { localStorage.setItem('ib.tab', b.dataset.tab); } catch (e) {}
-    if (b.dataset.tab === 'pay') { renderRosters(); renderPay(); }
+    if (b.dataset.tab === 'pay') { renderRosters(); renderPay(); renderSteps(); }
     if (b.dataset.tab === 'shifts') { renderPreview(); renderLog(); }
     window.scrollTo({ top: 0 });
   }));
@@ -1676,7 +1721,9 @@ if (typeof module !== 'undefined') module.exports = PE;
     if (ks.includes(was) && (keep || userPicked)) sel.value = was;
     else {
       // default: the newest pay month that has any data
-      const withData = ks.find(k => rosters[PE.shiftKey(k, -1)] || log.some(s => s.date.startsWith(PE.shiftKey(k, -1))));
+      const has = k => rosters[PE.shiftKey(k, -1)] || log.some(s => s.date.startsWith(PE.shiftKey(k, -1)));
+      const after = lastSlip && lastSlip.period ? ks.filter(k => k > lastSlip.period && has(k)).pop() : null;
+      const withData = after || ks.find(has);
       sel.value = withData || (ks.includes(was) ? was : ks[0]);
     }
   }
@@ -1733,13 +1780,15 @@ if (typeof module !== 'undefined') module.exports = PE;
     const days = A.rows.filter(d => d.kind.length || d.flags.length).map(d =>
       `<tr><td>${dayLabel(d.iso)}</td><td>${esc(d.kind.join(', ') || '—')}${d.flags.length ? `<br><span class="warn">${esc(d.flags.join('; '))}</span>` : ''}</td><td class="n">${[d.ot1 ? 'OT1 ' + h(d.ot1) : '', d.ot2 ? 'OT2 ' + h(d.ot2) : '', d.bytIn ? '+Byt ' + h(d.bytIn) : '', d.bytOut ? '−Byt ' + h(d.bytOut) : ''].filter(Boolean).join('<br>')}</td></tr>`).join('');
     out.innerHTML = `<div class="src">${pills.join('')}</div>
+      <div class="hint" style="margin:6px 0 0">Expected net pay, paid end of ${PE.monthName(payKey).split(' ')[0]}</div><div class="big-net">${kr(P.net)} kr</div>
+      <details class="more"><summary>See the full calculation</summary>
       ${AL ? `<div class="verdict ${alteaDiff ? 'warn' : 'ok'}">${alteaDiff ? `<b class="warn">Aviator's payroll differs on ${alteaDiff} line${alteaDiff > 1 ? 's' : ''}</b> from your rosters. The Aviator column shows their number.` : '<b class="ok">✓ Aviator\'s payroll agrees</b> with your rosters on every line.'}</div>` : ''}
       <table class="pay-tbl"><thead><tr><th class="code"></th><th>Line</th><th class="n">Units</th>${AL ? '<th class="n">Aviator</th>' : ''}<th class="n">kr</th></tr></thead><tbody>
       ${rows}<tr class="sum"><td class="code"></td><td>Gross</td><td></td>${pad}<td class="n">${kr(P.gross)}</td></tr>${ded.replace(/<td><\/td><td class="n">/g, '<td></td>' + pad + '<td class="n">')}
       <tr class="net"><td class="code"></td><td>Expected net pay</td><td></td>${pad}<td class="n">${kr(P.net)}</td></tr></tbody></table>
       <p class="hint">Net leaves out one-offs like feriekort payouts. Supplements on public holidays aren't counted.</p>
+      </details>
       ${days ? `<details class="more"${flagged.length ? ' open' : ''}><summary>Day by day (${PE.monthName(wk)})${flagged.length ? ` · ${flagged.length} to check` : ''}</summary><table class="day-tbl">${days}</table></details>` : ''}`;
-    if (lastSlip && lastSlip.period === payKey) renderCheck();
   }
 
   // ── rosters list + uploads ──
@@ -1749,7 +1798,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     el.innerHTML = ks.map(k => `<div class="rs-row"><span><b>${PE.monthName(k)}</b></span><span>${rosters[k].orig ? '<span class="ok">✓ original</span>' : '<span class="warn">no original</span>'} · ${rosters[k].act ? '<span class="ok">✓ current</span>' : '<span class="warn">no current</span>'}${rosters[k].payroll ? ' · <span class="ok">✓ payroll</span>' : ''} <button class="icon-btn danger" data-rdel="${k}" title="Remove">✕</button></span></div>`).join('');
     el.querySelectorAll('[data-rdel]').forEach(b => b.addEventListener('click', () => {
       if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Remove?'; setTimeout(() => { b.classList.remove('armed'); b.textContent = '✕'; }, 3000); return; }
-      delete rosters[b.dataset.rdel]; store.set('rosters', rosters); renderRosters(); renderPay();
+      delete rosters[b.dataset.rdel]; store.set('rosters', rosters); renderRosters(); renderPay(); renderSteps();
     }));
   }
   function readUpload(input, which) {
@@ -1759,7 +1808,7 @@ if (typeof module !== 'undefined') module.exports = PE;
       rd.onload = e => {
         const key = saveRoster(e.target.result, PE.isPayroll(e.target.result) ? 'payroll' : which, f.name);
         if (!key) { $('py-out').insertAdjacentHTML('afterbegin', '<div class="status error show">Couldn\'t find the month in that file.</div>'); return; }
-        renderRosters(); fillMonths(PE.shiftKey(key, 1)); renderPay(true); input.value = '';
+        renderRosters(); fillMonths(PE.shiftKey(key, 1)); renderPay(true); renderSteps(); input.value = '';
       };
       rd.readAsText(f, 'latin1');
     });
@@ -1809,28 +1858,88 @@ if (typeof module !== 'undefined') module.exports = PE;
     return text;
   }
   function useSlip(text) {
-    const s = PE.parsePayslip(text);
-    if (!Object.keys(s.lines).length) { $('py-check').innerHTML = '<div class="status error show">I couldn\'t read any payslip lines from that.</div>'; return; }
-    lastSlip = s;
-    if (s.period) { extraMonth = s.period; fillMonths(s.period); $('py-month').value = s.period; }
-    renderPay(true); renderCheck();
+    const sl = PE.parsePayslip(text);
+    if (!Object.keys(sl.lines).length || !sl.period) {
+      $('st1-b').insertAdjacentHTML('beforeend', '<div class="status error show">That doesn\'t look like a lønseddel. Pick the payslip PDF from Aviator.</div>');
+      return;
+    }
+    lastSlip = sl; store.set('slip', sl);   // only the line amounts and the period are kept
+    extraMonth = sl.period;
+    renderSteps();
+    $('st2').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   $('py-file').addEventListener('change', async () => {
     const f = $('py-file').files[0]; if (!f) return;
-    $('py-check').innerHTML = '<p class="hint">Reading payslip…</p>';
+    $('st1-b').querySelectorAll('.status').forEach(x => x.remove());
+    $('st1-b').insertAdjacentHTML('beforeend', '<p class="hint" id="py-reading">Reading payslip…</p>');
     try { useSlip(await pdfText(f)); }
-    catch (e) { $('py-check').innerHTML = `<div class="status error show">${esc(e.message)}. Try pasting the text instead.</div>`; }
+    catch (e) { $('st1-b').insertAdjacentHTML('beforeend', `<div class="status error show">${esc(e.message)}. Open "PDF won't open?" below and paste the text instead.</div>`); }
+    $('py-reading')?.remove();
     $('py-file').value = '';
   });
   $('py-paste-go').addEventListener('click', () => useSlip($('py-paste').value));
 
+  // ── the three steps ──
+  function setStep(id, state) { const el = $(id); el.classList.remove('current', 'done', 'locked'); el.classList.add(state); }
+  function renderSteps() {
+    const sl = lastSlip;
+    // step 1
+    if (!sl) {
+      setStep('st1', 'current'); $('st1-b').hidden = false; $('st1-d').hidden = true;
+      setStep('st2', 'locked'); $('st2-t').textContent = "Add last month's roster"; $('st2-b').innerHTML = ''; $('st2-d').hidden = true;
+      setStep('st3', 'locked'); $('py-check').innerHTML = '';
+      return;
+    }
+    const payKey = sl.period, wk = PE.shiftKey(payKey, -1), wkName = PE.monthName(wk), wkMonth = wkName.split(' ')[0];
+    setStep('st1', 'done'); $('st1-b').hidden = true; $('st1-d').hidden = false;
+    $('st1-d').innerHTML = `<span>✓ ${PE.monthName(payKey)} payslip${sl.nemkonto != null ? ` · ${kr(sl.nemkonto)} kr paid out` : ''}</span><button class="link-btn" id="st1-again">Use another payslip</button>`;
+    $('st1-again').onclick = () => { lastSlip = null; store.set('slip', null); renderSteps(); };
+    // step 2
+    const r = rosters[wk] || {};
+    const haveWorked = !!(r.act || r.payroll), complete = !!(r.payroll || (r.act && r.orig));
+    $('st2-t').textContent = `Add your ${wkMonth} roster`;
+    const row = (which, title, desc, have) => `<div class="up-row${have ? ' ok-row' : ''}"><div><div class="t">${have ? '✓ ' : ''}${title}</div><div class="d">${desc}</div></div>
+      <label class="up-btn">${have ? 'Replace' : 'Upload'}<input type="file" accept=".txt,.rtf,.doc" data-up="${which}"></label></div>`;
+    $('st2-b').innerHTML = `<p class="why">Overtime, swaps and supplements you work in ${wkMonth} are paid on the ${PE.monthName(payKey).split(' ')[0]} payslip. So I need to know what you worked in <b>${wkName}</b>.</p>
+      <div class="month-h" style="margin:6px 0 0">Easiest</div>
+      ${row('payroll', `Payroll overview for ${wkMonth}`, 'From LON. Aviator\'s own calculation, covers everything.', !!r.payroll)}
+      <div class="or">or both of these</div>
+      ${row('act', `${wkMonth} roster, as worked`, 'The Altéa print with all the changes.', !!r.act)}
+      ${row('orig', `${wkMonth} roster, original`, 'As first issued. Tells Fridag work (OT2) from extra hours (OT1).', !!r.orig)}
+      ${haveWorked && !complete ? `<p class="hint warn">Without the original roster I can't tell OT1 from OT2 for sure. You can still see the result below.</p>` : ''}
+      <div id="st2-msg"></div>`;
+    $('st2-b').querySelectorAll('[data-up]').forEach(inp => inp.addEventListener('change', () => {
+      const f = inp.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = e => {
+        const raw = e.target.result, which = PE.isPayroll(raw) ? 'payroll' : inp.dataset.up;
+        const key = saveRoster(raw, which, f.name);
+        renderRosters(); renderPay();
+        if (!key) { renderSteps(); $('st2-msg').innerHTML = '<div class="status error show">I couldn\'t find a month in that file. Is it an Altéa roster or the payroll overview?</div>'; return; }
+        renderSteps();
+        if (key !== wk) $('st2-msg').innerHTML = `<div class="status error show">That file is for ${PE.monthName(key)}. This payslip needs <b>${wkName}</b>.</div>`;
+        else if ((rosters[wk].payroll) || (rosters[wk].act && rosters[wk].orig)) $('st3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      rd.readAsText(f, 'latin1');
+    }));
+    if (complete) {
+      setStep('st2', 'done');
+      $('st2-d').hidden = false;
+      $('st2-d').innerHTML = `<span>✓ ${wkName}: ${r.payroll ? 'payroll overview' : 'original + worked roster'}</span><button class="link-btn" id="st2-edit">Change</button>`;
+      $('st2-b').hidden = true;
+      $('st2-edit').onclick = () => { $('st2-b').hidden = !$('st2-b').hidden; };
+    } else { setStep('st2', 'current'); $('st2-b').hidden = false; $('st2-d').hidden = true; }
+    // step 3
+    if (!haveWorked) { setStep('st3', 'locked'); $('py-check').innerHTML = ''; return; }
+    setStep('st3', 'done');
+    renderCheck();
+  }
+
   function renderCheck() {
-    const s = lastSlip, payKey = $('py-month').value, el = $('py-check');
+    const s = lastSlip, el = $('py-check');
     if (!s) return;
-    if (!payKey) { el.innerHTML = `<p class="hint">Add the ${s.period ? PE.monthName(PE.shiftKey(s.period, -1)) : 'matching'} rosters to compare this payslip.</p>`; return; }
-    if (s.period && s.period !== payKey) { el.innerHTML = `<p class="hint">That payslip is for ${PE.monthName(s.period)}. Pick it above to compare.</p>`; return; }
-    const A = analysisFor(payKey);
-    if (!A) { el.innerHTML = `<p class="hint">Add the ${PE.monthName(PE.shiftKey(payKey, -1))} rosters to compare this payslip.</p>`; return; }
+    const payKey = s.period, A = analysisFor(payKey);
+    if (!A) { el.innerHTML = ''; return; }
     const P = PE.payslip(A.totals, rates);
     const diffs = [];
     const rows = P.lines.map(l => {
@@ -1844,24 +1953,51 @@ if (typeof module !== 'undefined') module.exports = PE;
     }).join('');
     const slipNet = s.nemkonto != null ? Math.round((s.nemkonto - s.feriekort) * 100) / 100 : null;
     const netDiff = slipNet != null ? Math.round((slipNet - P.net) * 100) / 100 : null;
-    // explain the common pattern: hours paid as OT2 that the roster says are OT1
+    // plain-language explanation of each difference, pointing at the likely day
+    const when = d => `${dayLabel(d.iso)}${d.otIv && d.otIv.length ? ' ' + PE.lbl(d.otIv) : d.worked && d.worked.length ? ' ' + PE.lbl(d.worked) : ''}`;
+    const daysWith = (field, x) => A.rows.filter(d => Math.abs((d[field] || 0) - x) < 0.01);
+    const moneyTxt = da => da > 0 ? `You got <b>${kr(da)} kr more</b> than expected.` : `You got <b>${kr(-da)} kr less</b> than expected.`;
+    const items = [];
+    const used = new Set();
     const o1 = diffs.find(d => d.code === '1092'), o2 = diffs.find(d => d.code === '1093');
-    let why = '';
     if (o1 && o2 && Math.abs(o1.du + o2.du) < 0.01) {
-      const x = Math.abs(o1.du);
-      const cand = A.rows.filter(d => Math.abs((o1.du < 0 ? d.ot1 : d.ot2) - x) < 0.01).map(d => dayLabel(d.iso));
-      why = `<br>${h(x)} were paid as <b>${o1.du < 0 ? 'OT2' : 'OT1'}</b> where your roster says <b>${o1.du < 0 ? 'OT1' : 'OT2'}</b>${cand.length ? ` (matches ${cand.join(' or ')})` : ''}. Worth ${kr(Math.abs(o1.da + o2.da))} kr ${o1.du < 0 ? 'in your favour' : 'less than expected'}.`;
+      const x = Math.abs(o1.du), toOt2 = o1.du < 0;
+      const c = daysWith(toOt2 ? 'ot1' : 'ot2', x);
+      const day = c.length === 1 ? `your shift on <b>${when(c[0])}</b>` : c.length ? `one of these shifts: <b>${c.map(when).join(', ')}</b>` : `${h(x)} of overtime`;
+      items.push(`Payroll paid ${day} at the <b>${toOt2 ? 'Fridag rate (OT2)' : 'normal overtime rate (OT1)'}</b>, but by your rosters it should be the <b>${toOt2 ? 'normal overtime rate (OT1)' : 'Fridag rate (OT2)'}</b>. ${moneyTxt(o1.da + o2.da)}${toOt2 ? ' Nothing to chase unless you think it was a mistake.' : ' Worth asking payroll about.'}`);
+      used.add('1092'); used.add('1093');
+    }
+    const NAMES = { '1092': ['overtime (OT1)', 'ot1', 'an extension or extra shift'], '1093': ['Fridag overtime (OT2)', 'ot2', 'work on a Fridag'],
+      '1443': ['swap hours paid', 'bytIn', 'a swap shift you worked'], '1444': ['swap hours deducted', 'bytOut', 'a shift you gave away'],
+      '1335': ['Saturday supplement', 'sat', ''], '1336': ['Sunday supplement', 'sun', ''], '1374': ['night supplement (21–07)', 'night', ''],
+      '1365': ['LVA (lille varsko)', 'lva', ''], 'SVA': ['SVA (stor varsko)', 'sva', ''], '1101': ['base hours', null, ''] };
+    for (const d of diffs) {
+      if (used.has(d.code)) continue;
+      const [name, field, what] = NAMES[d.code] || [d.name, null, ''];
+      const x = Math.abs(d.du), more = d.du > 0;
+      const isHours = !['1365', 'SVA'].includes(d.code);
+      const amount = isHours ? h(x) : String(x);
+      let hint = '';
+      if (field && what) {
+        const c = daysWith(field, x);
+        const missing = A.rows.filter(r => r.flags.some(f => f.startsWith('mangler')) && (r[field] || 0) > 0);
+        if (!more && c.length) hint = ` Most likely ${what} on <b>${c.map(when).join(' or ')}</b> wasn't registered.`;
+        else if (!more && missing.length) hint = ` Look at <b>${missing.map(when).join(', ')}</b>: marked "mangler" (not registered) on your roster.`;
+        else if (more) hint = ' Payroll may have counted a shift your rosters don\'t show, or your roster is older than theirs.';
+      } else if (field) hint = ' Usually a start or finish time registered differently from your roster.';
+      else if (d.code === '1101') hint = ' Check your contract hours, or whether sick days or holiday were taken off.';
+      items.push(`The payslip has <b>${amount} ${more ? 'more' : 'less'} ${name}</b> than your rosters.${hint} ${moneyTxt(d.da)}`);
     }
     const verdict = !diffs.length
-      ? `<div class="verdict ok"><b class="ok">✓ Everything matches.</b> Every line on your ${PE.monthName(payKey)} payslip agrees with your rosters.</div>`
-      : `<div class="verdict warn"><b class="warn">${diffs.length} line${diffs.length > 1 ? 's' : ''} differ${diffs.length > 1 ? '' : 's'}</b> from what your rosters say.${why}</div>`;
-    el.innerHTML = verdict + `<table class="pay-tbl"><thead><tr><th class="code"></th><th>Line</th><th class="n">Expected</th><th class="n">Payslip</th><th class="n">Diff kr</th></tr></thead><tbody>${rows}
+      ? `<div class="verdict ok"><b class="ok">✓ Your payslip is correct.</b> Every line matches what you worked in ${PE.monthName(PE.shiftKey(payKey, -1))}.</div>`
+      : `<div class="verdict warn"><b class="warn">${items.length === 1 ? '1 thing' : items.length + ' things'} to look at</b><ul class="why">${items.map(t => `<li>${t}</li>`).join('')}</ul></div>`;
+    el.innerHTML = verdict + `<details class="more"><summary>See every line</summary><table class="pay-tbl"><thead><tr><th class="code"></th><th>Line</th><th class="n">Expected</th><th class="n">Payslip</th><th class="n">Diff kr</th></tr></thead><tbody>${rows}
       ${slipNet != null ? `<tr class="sum"><td class="code"></td><td>Net pay (excl. feriekort)</td><td class="n">${kr(P.net)}</td><td class="n">${kr(slipNet)}</td><td class="n ${Math.abs(netDiff) < 1 ? 'ok' : 'warn'}">${Math.abs(netDiff) < 1 ? '✓' : (netDiff > 0 ? '+' : '') + kr(netDiff)}</td></tr>` : ''}</tbody></table>
-      ${s.feriekort ? `<p class="hint">This payslip also paid ${kr(s.feriekort)} kr feriekort net, on top of the comparison above.</p>` : ''}`;
+      </details>${s.feriekort ? `<p class="hint">This payslip also paid out ${kr(s.feriekort)} kr feriekort (holiday pay), which isn't part of the check.</p>` : ''}`;
   }
 
   // ── init ──
-  renderRates(); renderRosters(); renderLog(); renderPreview(); fillMonths();
+  renderRates(); renderRosters(); renderLog(); renderPreview(); fillMonths(); renderSteps();
   try { const t = localStorage.getItem('ib.tab'); if (t && t !== 'cal') document.querySelector(`.tab[data-tab="${t}"]`)?.click(); } catch (e) {}
 })();
 
