@@ -502,6 +502,7 @@
         <button class="btn btn-ghost" id="rt-reset">Reset to payslip rates</button>
       </div>
       <p class="hint">Defaults are from your November 2026 lønseddel. Fradrag and tax % come from your skattekort.</p>
+      <p class="hint" style="opacity:.7">Version 2026-12-18b</p>
     </details>
   </div>
 </section>
@@ -2127,7 +2128,11 @@ if (typeof module !== 'undefined') module.exports = PE;
 
 </script>
 <script>
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+}
 </script>
 </body>
 </html>
