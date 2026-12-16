@@ -185,7 +185,7 @@
 <header>
   <h1>Schedule → ICS</h1>
   <p>Convert your Altéa roster (.txt) or export (.csv) to a calendar file</p>
-  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-01</b> · <span style="color:var(--success)">shift code letter</span></p>
+  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-16</b> · <span style="color:var(--success)">fridag count</span></p>
 </header>
 
 <div class="card">
@@ -782,7 +782,10 @@ function calcStats(all) {
 
   const extraDates       = new Set([...extraCompany, ...extraColleague].map(e => e.date));
   const fridagPure       = fridager.filter(e => !extraDates.has(e.date));
-  const fridagWithWork   = fridager.filter(e => extraDates.has(e.date));
+  // A worked Fridag comes through as only an extra-company event (no separate
+  // fridag event), so count those days by date; they are still Fridage.
+  const workedFridagDates = new Set(extraCompany.map(e => e.date));
+  const fridagWithWork   = [...workedFridagDates];
 
   // 'dayoff' events with extraHours carry annotation-only duty (e.g. AFS(6.00) on
   // a blank day) — no timed shift, but hours still count toward the total.
@@ -851,8 +854,8 @@ function renderPreview(events, all) {
     </div>
     <div class="stat-box purple">
       <div class="stat-label">Fridager</div>
-      <div class="stat-value">${s.fridager.length} <span style="font-size:0.8rem;font-weight:400;color:var(--muted)">(${s.fridagPure.length} free)</span></div>
-      <div class="stat-sub">${s.fridagWithWork.length} with extra shift</div>
+      <div class="stat-value">${s.fridagPure.length + s.fridagWithWork.length} <span style="font-size:0.8rem;font-weight:400;color:var(--muted)">(${s.fridagPure.length} off)</span></div>
+      <div class="stat-sub">${s.fridagWithWork.length} worked</div>
     </div>
     <div class="stat-box success">
       <div class="stat-label">Company Extra</div>
@@ -883,7 +886,7 @@ function generateICS(events) {
   const pad2 = n => String(n).padStart(2,'0');
   const localStamp = (iso, h, m) => iso.replace(/-/g,'') + 'T' + pad2(h) + pad2(m) + '00';
 
-  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-01//EN',
+  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-16//EN',
     'CALSCALE:GREGORIAN','METHOD:PUBLISH',`X-WR-CALNAME:${CAL_NAME}`,`X-WR-TIMEZONE:${TZ}`
   ].join('\r\n') + '\r\n';
 
