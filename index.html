@@ -308,7 +308,7 @@
 <header>
   <h1>ICS Buddy</h1>
   <p>Roster to calendar, extra shifts and payslip check</p>
-  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-17e</b> · <span style="color:var(--success)">extra work tab</span></p>
+  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-17f</b> · <span style="color:var(--success)">extra work tab</span></p>
 </header>
 
 <nav class="tabs" role="tablist">
@@ -1120,7 +1120,7 @@ function generateICS(events) {
   const pad2 = n => String(n).padStart(2,'0');
   const localStamp = (iso, h, m) => iso.replace(/-/g,'') + 'T' + pad2(h) + pad2(m) + '00';
 
-  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-17e//EN',
+  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-17f//EN',
     'CALSCALE:GREGORIAN','METHOD:PUBLISH',`X-WR-CALNAME:${CAL_NAME}`,`X-WR-TIMEZONE:${TZ}`
   ].join('\r\n') + '\r\n';
 
@@ -1551,7 +1551,7 @@ if (typeof module !== 'undefined') module.exports = PE;
   let rosters = store.get('rosters', {});   // { 'YYYY-MM': { orig, act, origName, actName } }
   let log = store.get('log', []);
   let rates = Object.assign({}, PE.DEFAULT_RATES, store.get('rates', {}));
-  let lastSlip = store.get('slip', null), extraMonth = null;
+  let lastSlip = store.get('slip', null), extraMonth = null, exPicked = false;
 
   function saveRoster(raw, which, name) {
     const key = PE.monthKey(raw);
@@ -1568,7 +1568,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== 'tab-' + b.dataset.tab);
     try { localStorage.setItem('ib.tab', b.dataset.tab); } catch (e) {}
     if (b.dataset.tab === 'pay') { renderRosters(); renderPay(); renderSteps(); }
-    if (b.dataset.tab === 'extra') renderExtra();
+    if (b.dataset.tab === 'extra') { exPicked = false; renderExtra(); }
     if (b.dataset.tab === 'shifts') { renderPreview(); renderLog(); }
     window.scrollTo({ top: 0 });
   }));
@@ -2012,7 +2012,6 @@ if (typeof module !== 'undefined') module.exports = PE;
 
 
   // ── extra work (per month worked) ──
-  let exPicked = false;
   $('ex-month').addEventListener('change', () => { exPicked = true; renderExtra(); });
   function renderExtra() {
     const ks = new Set(Object.keys(rosters));
@@ -2026,6 +2025,7 @@ if (typeof module !== 'undefined') module.exports = PE;
       out.innerHTML = `<p class="lead" style="margin-top:4px">Add a month to see what you worked extra.</p>${exUploads(null, {})}`;
       bindExUploads(null); return;
     }
+    if (!exPicked) sel.value = list[0];
     const wk = sel.value, r = rosters[wk] || {};
     const A = analysisFor(PE.shiftKey(wk, 1)), T = A.totals, R = rates;
     const tile = (tone, label, hours, money, sub) => `<div class="stat-box ${tone}"><div class="stat-label">${label}</div>
@@ -2045,7 +2045,8 @@ if (typeof module !== 'undefined') module.exports = PE;
         ${tile('success', 'Supplements', h(T.sat + T.sun + T.night), T.sat * R.sat + T.sun * R.sun + T.night * R.night, `Sat ${h(T.sat)} · Sun ${h(T.sun)} · Night ${h(T.night)}`)}
         ${T.lva || T.sva ? tile('', 'Varsko', `${T.lva} LVA${T.sva ? ' · ' + T.sva + ' SVA' : ''}`, T.lva * R.lva + T.sva * R.sva) : ''}
       </div>
-      ${days ? `<div class="month-h" style="margin-top:18px">Day by day</div><table class="day-tbl">${days}</table>` : '<p class="hint">No extra work this month.</p>'}`;
+      ${days ? `<div class="month-h" style="margin-top:18px">Day by day</div><table class="day-tbl">${days}</table>` : '<p class="hint">No extra work this month.</p>'}
+      <details class="more"><summary>Add another month</summary>${exUploads(null, {})}</details>`;
     bindExUploads(wk);
   }
   function exUploads(wk, r) {
