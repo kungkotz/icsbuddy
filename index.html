@@ -216,6 +216,7 @@
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .fld { display: flex; flex-direction: column; gap: 5px; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   .fld-wide { grid-column: 1 / -1; }
+  .form-grid[hidden], .fld[hidden] { display: none; }
   .fld input, .fld select, .more textarea {
     background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 10px 11px;
     font-family: var(--num); font-size: 0.95rem; color: var(--text); text-transform: none; letter-spacing: 0; width: 100%; min-width: 0;
@@ -276,7 +277,7 @@
 <header>
   <h1>ICS Buddy</h1>
   <p>Roster to calendar, extra shifts and payslip check</p>
-  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-17</b> · <span style="color:var(--success)">shifts + pay</span></p>
+  <p style="font-size:0.7rem;color:var(--muted);margin-top:4px">build <b>2026-12-17b</b> · <span style="color:var(--success)">shifts + pay</span></p>
 </header>
 
 <nav class="tabs" role="tablist">
@@ -1061,7 +1062,7 @@ function generateICS(events) {
   const pad2 = n => String(n).padStart(2,'0');
   const localStamp = (iso, h, m) => iso.replace(/-/g,'') + 'T' + pad2(h) + pad2(m) + '00';
 
-  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-17//EN',
+  let cal = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS 2026-12-17b//EN',
     'CALSCALE:GREGORIAN','METHOD:PUBLISH',`X-WR-CALNAME:${CAL_NAME}`,`X-WR-TIMEZONE:${TZ}`
   ].join('\r\n') + '\r\n';
 
@@ -1492,7 +1493,7 @@ if (typeof module !== 'undefined') module.exports = PE;
   let rosters = store.get('rosters', {});   // { 'YYYY-MM': { orig, act, origName, actName } }
   let log = store.get('log', []);
   let rates = Object.assign({}, PE.DEFAULT_RATES, store.get('rates', {}));
-  let lastSlip = null;
+  let lastSlip = null, extraMonth = null;
 
   function saveRoster(raw, which, name) {
     const key = PE.monthKey(raw);
@@ -1666,7 +1667,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     const ks = new Set();
     Object.keys(rosters).forEach(k => ks.add(PE.shiftKey(k, 1)));
     log.forEach(s => ks.add(PE.shiftKey(s.date.slice(0, 7), 1)));
-    const d = new Date(); ks.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+    if (extraMonth) ks.add(extraMonth);
     return [...ks].sort().reverse();
   }
   function fillMonths(keep) {
@@ -1695,7 +1696,14 @@ if (typeof module !== 'undefined') module.exports = PE;
 
   function renderPay(fromSelect) {
     if (!fromSelect) fillMonths();
-    const payKey = $('py-month').value, wk = PE.shiftKey(payKey, -1);
+    const payKey = $('py-month').value;
+    $('py-month').closest('.form-grid').hidden = !payKey;
+    if (!payKey) {
+      $('py-explain').innerHTML = '';
+      $('py-out').innerHTML = '<div class="empty-state">Nothing to calculate yet.<br>Add a roster or the payroll overview under <b>Rosters on this device</b>, or log a shift on the Shifts tab.</div>';
+      return;
+    }
+    const wk = PE.shiftKey(payKey, -1);
     const A = analysisFor(payKey), out = $('py-out');
     $('py-explain').innerHTML = `Base pay for <b>${PE.monthName(payKey)}</b> (${rates.contractHours}h) plus everything extra you worked in <b>${PE.monthName(wk)}</b>: overtime, swaps, supplements and varsko.`;
     if (!A) { out.innerHTML = `<div class="empty-state">No roster or logged shifts for ${PE.monthName(wk)} yet.<br>Add rosters below, or log shifts on the Shifts tab.</div>`; return; }
@@ -1804,7 +1812,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     const s = PE.parsePayslip(text);
     if (!Object.keys(s.lines).length) { $('py-check').innerHTML = '<div class="status error show">I couldn\'t read any payslip lines from that.</div>'; return; }
     lastSlip = s;
-    if (s.period) { fillMonths(s.period); $('py-month').value = s.period; }
+    if (s.period) { extraMonth = s.period; fillMonths(s.period); $('py-month').value = s.period; }
     renderPay(true); renderCheck();
   }
   $('py-file').addEventListener('change', async () => {
@@ -1819,6 +1827,7 @@ if (typeof module !== 'undefined') module.exports = PE;
   function renderCheck() {
     const s = lastSlip, payKey = $('py-month').value, el = $('py-check');
     if (!s) return;
+    if (!payKey) { el.innerHTML = `<p class="hint">Add the ${s.period ? PE.monthName(PE.shiftKey(s.period, -1)) : 'matching'} rosters to compare this payslip.</p>`; return; }
     if (s.period && s.period !== payKey) { el.innerHTML = `<p class="hint">That payslip is for ${PE.monthName(s.period)}. Pick it above to compare.</p>`; return; }
     const A = analysisFor(payKey);
     if (!A) { el.innerHTML = `<p class="hint">Add the ${PE.monthName(PE.shiftKey(payKey, -1))} rosters to compare this payslip.</p>`; return; }
