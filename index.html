@@ -210,7 +210,10 @@
   }
 
   /* ── tabs + shift log + pay ─────────────────────────────── */
-  .tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 4px; width: 100%; max-width: 640px; margin-bottom: 20px; position: sticky; top: 8px; z-index: 5; }
+  .tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 4px; width: 100%; max-width: 640px; margin-bottom: 20px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
+  /* fill everything above the stuck navbar (incl. the phone's status-bar area) so nothing shows through */
+  .tabs::before { content: ''; position: absolute; left: -100vw; right: -100vw; bottom: 100%; height: calc(100px + env(safe-area-inset-top, 0px)); background: var(--bg); }
+  .tabs.stuck { border-top-left-radius: 0; border-top-right-radius: 0; border-top-color: transparent; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
   .tab { flex: 1; border: 0; background: transparent; color: var(--muted); font-family: var(--sans); font-weight: 600; font-size: 0.85rem; padding: 10px 8px; border-radius: 7px; cursor: pointer; }
   @media (max-width: 480px) { .tab { font-size: 0.78rem; padding: 10px 2px; white-space: nowrap; } }
   .tab.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
@@ -502,7 +505,7 @@
         <button class="btn btn-ghost" id="rt-reset">Reset to payslip rates</button>
       </div>
       <p class="hint">Defaults are from your November 2026 lønseddel. Fradrag and tax % come from your skattekort.</p>
-      <p class="hint" style="opacity:.7">Version 2026-12-18d</p>
+      <p class="hint" style="opacity:.7">Version 2026-12-18e</p>
     </details>
   </div>
 </section>
@@ -2270,6 +2273,13 @@ if (typeof module !== 'undefined') module.exports = PE;
   };
 })();
 
+</script>
+<script>
+(() => {
+  const bar = document.querySelector('.tabs'); if (!bar) return;
+  const probe = document.createElement('div'); probe.style.height = '1px'; bar.before(probe);
+  new IntersectionObserver(([e]) => bar.classList.toggle('stuck', !e.isIntersecting), { threshold: 0 }).observe(probe);
+})();
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
