@@ -1,0 +1,9 @@
+{
+  "appId": "com.kungkotz.paybuddy",
+  "appName": "Pay Buddy",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0d0f14"
+  }
+}

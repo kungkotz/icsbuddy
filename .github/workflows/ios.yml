@@ -1,0 +1,94 @@
+# Builds the Pay Buddy iPhone app on a GitHub Mac and publishes an unsigned
+# PayBuddy.ipa as the "ios-latest" release. Sideloadly signs it with your
+# Apple ID when you install it.
+name: iOS app
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'vendor/**', 'icon-*.png', 'app/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Pick the newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - name: Install app packages
+        working-directory: app
+        run: npm install --no-audit --no-fund
+
+      - name: Copy the web app in
+        working-directory: app
+        run: npm run www
+
+      - name: Create the iOS project
+        working-directory: app
+        run: |
+          npx cap add ios --packagemanager SPM
+          npx cap sync ios
+
+      - name: App icon, name and calendar permission texts
+        working-directory: app/ios/App/App
+        run: |
+          cp ../../../icon-1024.png Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+          P=Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Pay Buddy" $P || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Pay Buddy" $P
+          for K in NSCalendarsUsageDescription NSCalendarsFullAccessUsageDescription NSCalendarsWriteOnlyAccessUsageDescription; do
+            /usr/libexec/PlistBuddy -c "Delete :$K" $P 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :$K string Pay Buddy puts your shifts in your calendar and can replace them when your roster changes." $P
+          done
+          /usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" $P 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $P
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0" $P
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" $P
+
+      - name: Build (unsigned)
+        working-directory: app/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -40
+          test -d build/Build/Products/Release-iphoneos/App.app
+
+      - name: Package PayBuddy.ipa
+        working-directory: app/ios/App
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry PayBuddy.ipa Payload
+          ls -la PayBuddy.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PayBuddy-ipa
+          path: app/ios/App/PayBuddy.ipa
+
+      - name: Publish as the "ios-latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ios-latest -y --cleanup-tag || true
+          gh release create ios-latest app/ios/App/PayBuddy.ipa \
+            --title "Pay Buddy for iPhone (build ${{ github.run_number }})" \
+            --notes "Install with Sideloadly on your PC. Built from ${{ github.sha }}." \
+            --prerelease

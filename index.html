@@ -502,7 +502,7 @@
         <button class="btn btn-ghost" id="rt-reset">Reset to payslip rates</button>
       </div>
       <p class="hint">Defaults are from your November 2026 lønseddel. Fradrag and tax % come from your skattekort.</p>
-      <p class="hint" style="opacity:.7">Version 2026-12-18c</p>
+      <p class="hint" style="opacity:.7">Version 2026-12-18d</p>
     </details>
   </div>
 </section>
@@ -1777,6 +1777,8 @@ if (typeof module !== 'undefined') module.exports = PE;
     el.querySelectorAll('[data-cal]').forEach(b => b.addEventListener('click', () => downloadShift(log.find(x => x.id === b.dataset.cal))));
     el.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
       if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Delete?'; setTimeout(() => { b.classList.remove('armed'); b.textContent = '✕'; }, 3000); return; }
+      const gone = log.find(x => x.id === b.dataset.del);
+      if (gone && gone.calId && window.PBNative) window.PBNative.removeEvent(gone.calId);
       log = log.filter(x => x.id !== b.dataset.del); store.set('log', log); renderLog();
     }));
   }
@@ -1784,6 +1786,13 @@ if (typeof module !== 'undefined') module.exports = PE;
   // One shift → .ics file (stable UID, so re-adding the same shift updates it)
   function downloadShift(s) {
     if (!s || !s.start || !s.end) return;
+    if (window.PBNative) {               // iPhone app: straight into the calendar
+      window.PBNative.addShift(s).then(id => {
+        s.calId = id; store.set('log', log); renderLog();
+        const st = $('lg-status'); st.className = 'status success show'; st.textContent = `✓ ${spanLabel(s)} is in your calendar.`;
+      }).catch(e => { const st = $('lg-status'); st.className = 'status error show'; st.textContent = e.message || String(e); });
+      return;
+    }
     const [a, b] = PE.iv(s.start.replace(':','') + '-' + s.end.replace(':',''));
     const endDate = b >= 1440 ? addDays(s.date, 1) : s.date;
     const stamp = (iso, m) => iso.replace(/-/g, '') + 'T' + String(Math.floor(m % 1440 / 60)).padStart(2,'0') + String(m % 60).padStart(2,'0') + '00';
@@ -1888,10 +1897,15 @@ if (typeof module !== 'undefined') module.exports = PE;
   function loadPdfJs() {
     if (pdfjsReady) return pdfjsReady;
     pdfjsReady = new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-      s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(window.pdfjsLib); };
-      s.onerror = () => { pdfjsReady = null; rej(new Error('Could not load the PDF reader')); };
+      let s = document.createElement('script');
+      // bundled copy first (works offline and in the iPhone app), CDN as a fallback
+      const load = (base, next) => {
+        s.src = base + 'pdf.min.js';
+        s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js'; res(window.pdfjsLib); };
+        s.onerror = next;
+      };
+      load('vendor/', () => { s.remove(); const t = document.createElement('script'); s = t; document.head.appendChild(t);
+        load('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/', () => { pdfjsReady = null; rej(new Error('Could not load the PDF reader')); }); });
       document.head.appendChild(s);
     });
     return pdfjsReady;
@@ -2131,7 +2145,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     document.querySelector('#lg-type .chip[data-v="extra"]').click();
     $('lg-status').className = 'status'; renderPreview();
   });
-  twoTap($('lg-clear-all'), 'Tap again to delete all', () => { log = []; store.set('log', log); renderLog(); });
+  twoTap($('lg-clear-all'), 'Tap again to delete all', () => { if (window.PBNative) log.forEach(x => x.calId && window.PBNative.removeEvent(x.calId)); log = []; store.set('log', log); renderLog(); });
   twoTap($('ex-clear'), 'Tap again to remove', () => {
     const k = $('ex-month').value; if (!k) return;
     delete rosters[k]; store.set('rosters', rosters);
@@ -2147,6 +2161,113 @@ if (typeof module !== 'undefined') module.exports = PE;
   // ── init ──
   renderRates(); renderRosters(); renderLog(); renderPreview(); fillMonths(); renderSteps();
   try { const t = localStorage.getItem('ib.tab'); if (t && t !== 'cal') document.querySelector(`.tab[data-tab="${t}"]`)?.click(); } catch (e) {}
+})();
+
+</script>
+<script>
+// ── iPhone app: write straight into the phone's calendar ──────────────────
+// Only active inside the native app (Capacitor). In a browser nothing here runs.
+(() => {
+  const C = window.Capacitor;
+  if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  document.documentElement.classList.add('native');
+  const plugin = n => (C.registerPlugin ? C.registerPlugin(n) : C.Plugins[n]);
+  const Cal = plugin('CapacitorCalendar'), FS = plugin('Filesystem'), Share = plugin('Share');
+  const get = (k, d) => { try { const v = localStorage.getItem('ib.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+  const set = (k, v) => { try { localStorage.setItem('ib.' + k, JSON.stringify(v)); } catch (e) {} };
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+
+  // local date + "HH:MM" → epoch ms (the phone is on Danish/Swedish time like the roster)
+  const at = (iso, hm) => { const [y, m, d] = iso.split('-').map(Number); const [h, mi] = (hm || '00:00').split(':').map(Number); return new Date(y, m - 1, d, h, mi).getTime(); };
+
+  async function access() {
+    const r = await Cal.requestFullCalendarAccess();
+    if (r.result !== 'granted') throw new Error('Pay Buddy needs access to your calendar. Turn it on in Settings → Apps → Pay Buddy → Calendars.');
+  }
+  async function calendars() {
+    await access();
+    const { result } = await Cal.listCalendars();
+    return result.filter(c => c.allowsContentModifications !== false && !c.isSubscribed);
+  }
+  const calName = c => `${c.title || 'Calendar'}${c.source && c.source.title ? ' · ' + c.source.title : ''}`;
+
+  async function addEvent(ev) {
+    const opts = { title: ev.title, startDate: ev.start, endDate: ev.end, isAllDay: !!ev.allDay, calendarId: get('calId', undefined) || undefined };
+    if (ev.note) opts.description = ev.note;
+    if (!ev.allDay) opts.alerts = [-60];
+    const { id } = await Cal.createEvent(opts);
+    return id;
+  }
+  async function removeEvent(id) { if (!id) return; try { await Cal.deleteEvent({ id }); } catch (e) { /* already gone */ } }
+
+  // ── Converter: step 3 becomes "Add to iPhone calendar" ──
+  const card = exportBtn.closest('.card');
+  card.querySelector('h2').textContent = '3 — Put them in your calendar';
+  exportBtn.textContent = 'Add to my calendar';
+  const hint = card.querySelector('.hint');
+  if (hint) hint.textContent = 'Shifts go straight into the calendar you pick, with a reminder 1 hour before. Pick your Outlook calendar if you have it on the phone. Adding the same month again replaces it, no doubles.';
+  exportBtn.insertAdjacentHTML('beforebegin', `<label class="fld" style="margin-bottom:12px">Calendar<select id="nat-cal"><option value="">Tap to choose…</option></select></label>`);
+  exportBtn.insertAdjacentHTML('afterend', `<button class="link-btn" id="nat-file" style="margin-top:12px">Or save as a file instead</button>`);
+  const sel = document.getElementById('nat-cal');
+  let loaded = false;
+  async function fillCalendars() {
+    if (loaded) return;
+    try {
+      const list = await calendars();
+      const saved = get('calId', '');
+      sel.innerHTML = list.map(c => `<option value="${esc(c.id)}">${esc(calName(c))}</option>`).join('');
+      if (saved && list.some(c => c.id === saved)) sel.value = saved; else set('calId', sel.value);
+      loaded = true;
+    } catch (e) { setStatus('error', e.message || String(e)); }
+  }
+  sel.addEventListener('focus', fillCalendars);
+  sel.addEventListener('pointerdown', fillCalendars);
+  sel.addEventListener('change', () => set('calId', sel.value));
+  if (get('calId', '')) fillCalendars();
+
+  // take over the button's click before the browser download handler sees it
+  card.addEventListener('click', async e => {
+    if (!e.target.closest('#exportBtn')) return;
+    e.stopPropagation(); e.preventDefault();
+    if (!parsedEvents.length) return;
+    exportBtn.disabled = true;
+    try {
+      await fillCalendars();
+      const byMonth = get('calMonthIds', {});
+      const key = parsedEvents[0].date.slice(0, 7);
+      for (const id of byMonth[key] || []) await removeEvent(id);
+      const ids = [];
+      for (const ev of parsedEvents) {
+        const start = ev.allDay ? at(ev.date, '00:00') : at(ev.date, ev.start);
+        const end = ev.allDay ? at(addDays(ev.date, 1), '00:00') : at(ev.endDate || ev.date, ev.end);
+        ids.push(await addEvent({ title: ev.summary, start, end, allDay: ev.allDay, note: ev.note }));
+      }
+      byMonth[key] = ids.filter(Boolean); set('calMonthIds', byMonth);
+      setStatus('success', `✓ ${ids.length} shifts are in your calendar.`);
+    } catch (err) { setStatus('error', err.message || String(err)); }
+    exportBtn.disabled = false;
+  }, true);
+
+  async function shareIcs(name, text) {
+    const { uri } = await FS.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
+    await Share.share({ title: name, files: [uri] });
+  }
+  document.getElementById('nat-file').addEventListener('click', async () => {
+    if (!parsedEvents.length) return;
+    try { await shareIcs(`${detectedFilename || 'shifts'}.ics`, generateICS(parsedEvents)); } catch (e) { if (!/cancel/i.test(String(e))) setStatus('error', e.message || String(e)); }
+  });
+
+  // ── Shifts tab: logged shifts go straight into the calendar ──
+  window.PBNative = {
+    async addShift(s) {
+      await fillCalendars();
+      if (s.calId) await removeEvent(s.calId);
+      const what = s.type === 'take' ? `Byt${s.code ? ' ' + s.code : ''}` : 'Extra';
+      return addEvent({ title: `${s.start.replace(':','')}-${s.end.replace(':','')} (${what})`, start: at(s.date, s.start),
+        end: at(s.endDate || (s.end <= s.start ? addDays(s.date, 1) : s.date), s.end), note: s.note });
+    },
+    removeEvent,
+  };
 })();
 
 </script>
