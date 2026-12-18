@@ -319,6 +319,138 @@
   .big-net.extra-total { color: var(--accent); }
   #settings .card { padding: 18px 28px; }
   .big-net { font-family: var(--num); font-size: 1.6rem; font-weight: 700; color: var(--success); }
+
+  /* ══ iPhone app look (only inside the native app: <html class="native">) ══ */
+  html.native {
+    --ios-bg: #f2f2f7; --ios-card: #ffffff; --ios-sep: rgba(60,60,67,.18); --ios-label: #8e8e93; --ios-text: #000;
+    --ios-blue: #007aff; --ios-green: #34c759; --ios-orange: #ff9500; --ios-red: #ff3b30; --ios-purple: #af52de;
+    --ios-fill: rgba(118,118,128,.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    html.native {
+      --ios-bg: #000000; --ios-card: #1c1c1e; --ios-sep: rgba(84,84,88,.6); --ios-label: #8e8e93; --ios-text: #fff;
+      --ios-blue: #0a84ff; --ios-green: #30d158; --ios-orange: #ff9f0a; --ios-red: #ff453a; --ios-purple: #bf5af2;
+      --ios-fill: rgba(118,118,128,.24);
+    }
+  }
+  html.native, html.native body {
+    --bg: var(--ios-bg); --surface: var(--ios-card); --border: var(--ios-sep); --text: var(--ios-text); --muted: var(--ios-label);
+    --accent: var(--ios-blue); --accent2: var(--ios-blue); --success: var(--ios-green);
+    --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+    --mono: var(--sans); --num: var(--sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+  html.native body {
+    font-family: var(--sans); background: var(--ios-bg); align-items: stretch;
+    padding: env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom)) 0;
+    -webkit-user-select: none; user-select: none;
+  }
+  html.native input, html.native textarea, html.native select { -webkit-user-select: text; user-select: text; }
+  html.native header { display: none; }
+
+  /* bottom tab bar */
+  html.native .tabs {
+    position: fixed; top: auto; bottom: 0; left: 0; right: 0; max-width: none; margin: 0; z-index: 50;
+    border: 0; border-top: .5px solid var(--ios-sep); border-radius: 0; padding: 6px 4px calc(4px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--ios-card) 82%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+    box-shadow: none;
+  }
+  html.native .tabs::before { display: none; }
+  html.native .tab {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; background: none !important; color: var(--ios-label);
+    font-family: var(--sans); font-size: 10px; font-weight: 500; padding: 2px 0; border-radius: 0; white-space: nowrap;
+  }
+  html.native .tab svg { width: 26px; height: 26px; }
+  html.native .tab.active { color: var(--ios-blue); }
+
+  /* large titles */
+  html.native .panel, html.native .panel-static { max-width: none; padding: 0 16px; align-items: stretch; }
+  html.native .nat-title { font-family: var(--sans); font-size: 34px; font-weight: 700; letter-spacing: .01em; color: var(--ios-text); margin: 14px 4px 2px; }
+  html.native .tab-intro { color: var(--ios-label); font-family: var(--sans); font-size: 15px; line-height: 1.35; margin: 0 4px 22px; padding: 0; max-width: none; }
+
+  /* inset grouped cards */
+  html.native .card { border: 0; border-radius: 12px; padding: 16px; margin-bottom: 26px; max-width: none; background: var(--ios-card); }
+  html.native .card h2, html.native .card-h h2 {
+    font-family: var(--sans); font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: uppercase; color: var(--ios-label);
+  }
+  html.native .card > h2:first-child { margin: -4px 0 12px; }
+  html.native .lead, html.native .hint, html.native .why { font-family: var(--sans); }
+  html.native .hint { font-size: 13px; color: var(--ios-label); }
+
+  /* buttons */
+  html.native .btn { font-family: var(--sans); border-radius: 12px; font-weight: 600; font-size: 17px; }
+  html.native .btn-primary { background: var(--ios-blue); padding: 15px; }
+  html.native .btn-ghost { background: var(--ios-fill); border: 0; color: var(--ios-blue); }
+  html.native .btn-clear { border: 0; background: none; color: var(--ios-red); font-family: var(--sans); font-size: 15px; }
+  html.native .link-btn { color: var(--ios-blue); text-decoration: none; font-family: var(--sans); font-size: 15px; }
+  html.native .link-btn.danger-link { color: var(--ios-red); }
+  html.native .up-btn { border: 0; background: var(--ios-fill); color: var(--ios-blue); border-radius: 999px; padding: 7px 14px; font-family: var(--sans); font-size: 15px; }
+
+  /* file pickers become one tidy row */
+  html.native .dropzone { border: 0; background: var(--ios-fill); border-radius: 12px; padding: 14px 16px; text-align: left; display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; align-items: center; }
+  html.native .dropzone .icon { grid-row: span 2; }
+  html.native .dropzone .label, html.native .dropzone .sublabel { grid-column: 2; }
+  html.native .dropzone .icon { font-size: 0; width: 34px; height: 34px; border-radius: 8px; background: var(--ios-blue); flex: none;
+    -webkit-mask: none; display: grid; place-items: center; }
+  html.native .dropzone .icon::after { content: '+'; font-size: 24px; color: #fff; font-weight: 500; line-height: 1; }
+  html.native .dropzone .label { font-family: var(--sans); font-size: 17px; font-weight: 600; color: var(--ios-blue); margin: 0; }
+  html.native .dropzone .sublabel { font-family: var(--sans); font-size: 13px; color: var(--ios-label); margin-top: 2px; }
+  html.native .dropzone-sm .label { font-size: 16px; }
+  html.native .file-name { font-family: var(--sans); color: var(--ios-label); font-size: 13px; }
+
+  /* converter preview as a list */
+  html.native .preview-wrap { max-height: 46vh; border: 0; border-radius: 10px; background: transparent; }
+  html.native .preview-wrap table, html.native .preview-wrap tbody { display: block; }
+  html.native .preview-wrap thead { display: none; }
+  html.native .preview-wrap tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "d t" "b b"; gap: 2px 10px; padding: 10px 2px; border-bottom: .5px solid var(--ios-sep); }
+  html.native .preview-wrap tr:last-child { border-bottom: 0; }
+  html.native .preview-wrap td { border: 0; padding: 0; font-family: var(--sans); font-size: 16px; }
+  html.native .preview-wrap td:nth-child(1) { grid-area: d; font-weight: 600; }
+  html.native .preview-wrap td:nth-child(2) { display: none; }
+  html.native .preview-wrap td:nth-child(3) { grid-area: t; text-align: right; color: var(--ios-text); font-variant-numeric: tabular-nums; }
+  html.native .preview-wrap td:nth-child(4) { grid-area: b; }
+  html.native .badge { font-family: var(--sans); font-size: 12px; border-radius: 6px; padding: 2px 8px; }
+
+  /* forms as settings-style rows */
+  html.native .form-grid { gap: 0; background: var(--ios-fill); border-radius: 10px; overflow: hidden; grid-template-columns: 1fr; }
+  html.native .fld { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; min-height: 46px;
+    font-family: var(--sans); font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--ios-text); border-bottom: .5px solid var(--ios-sep); }
+  html.native .form-grid .fld:last-child { border-bottom: 0; }
+  html.native .fld input, html.native .fld select { background: transparent; border: 0; padding: 10px 0; text-align: right; font-family: var(--sans); font-size: 16px; color: var(--ios-blue); width: auto; flex: 1; min-width: 0; }
+  html.native .fld input[type=text] { color: var(--ios-text); }
+  html.native .fld select { text-align-last: right; }
+  html.native .fld input:focus, html.native .fld select:focus { border: 0; }
+  html.native .card .fld:not(.form-grid .fld) { background: var(--ios-fill); border-radius: 10px; border: 0; }
+
+  /* type picker as a segmented control */
+  html.native .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; background: var(--ios-fill); border-radius: 9px; padding: 2px; margin-top: 14px; }
+  html.native .chip { border: 0; background: transparent; border-radius: 7px; padding: 8px 4px; font-family: var(--sans); font-size: 13px; font-weight: 500; color: var(--ios-text); }
+  html.native .chip.on { background: var(--ios-card); color: var(--ios-text); box-shadow: 0 1px 4px rgba(0,0,0,.15); font-weight: 600; }
+  html.native .lg-preview { background: var(--ios-fill); border: 0; border-radius: 10px; font-family: var(--sans); font-size: 15px; }
+
+  /* logged shifts as list rows */
+  html.native .lg-row { font-family: var(--sans); font-size: 16px; padding: 12px 0; border-bottom: .5px solid var(--ios-sep); }
+  html.native .lg-row .meta { font-size: 13px; }
+  html.native .icon-btn { border: 0; background: var(--ios-fill); border-radius: 999px; width: 36px; height: 36px; padding: 0; font-size: 15px; }
+  html.native .month-h { font-family: var(--sans); font-size: 20px; font-weight: 700; }
+
+  /* numbers and tiles */
+  html.native .big-net { font-family: var(--sans); font-size: 40px; font-weight: 700; letter-spacing: -.01em; }
+  html.native .stat-box { border: 0; border-radius: 12px; background: var(--ios-fill); }
+  html.native .stat-box .stat-label { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+  html.native .forecast { border: 0; background: color-mix(in srgb, var(--ios-green) 14%, var(--ios-card)); border-radius: 12px; }
+  html.native .verdict { border: 0; border-radius: 12px; background: var(--ios-fill); font-family: var(--sans); font-size: 15px; }
+  html.native .verdict.warn { background: color-mix(in srgb, var(--ios-orange) 14%, var(--ios-card)); }
+  html.native .verdict.ok { background: color-mix(in srgb, var(--ios-green) 14%, var(--ios-card)); }
+  html.native .step-t { font-family: var(--sans); font-size: 17px; }
+  html.native .step.current .step-n { background: var(--ios-blue); border-color: var(--ios-blue); }
+  html.native .up-row { background: var(--ios-fill); border: 0; border-radius: 10px; font-family: var(--sans); }
+  html.native .up-row.ok-row { background: color-mix(in srgb, var(--ios-green) 12%, var(--ios-card)); }
+  html.native .status { font-family: var(--sans); border-radius: 10px; font-size: 15px; }
+  html.native .more { font-family: var(--sans); font-size: 15px; }
+  html.native .more summary { color: var(--ios-blue); font-weight: 400; }
+  html.native .pay-tbl td, html.native .pay-tbl th, html.native .day-tbl td { font-family: var(--sans); }
+  html.native #settings .card { padding: 14px 16px; }
 </style>
 </head>
 <body>
@@ -506,7 +638,7 @@
         <button class="btn btn-ghost" id="rt-reset">Reset to payslip rates</button>
       </div>
       <p class="hint">Defaults are from your November 2026 lønseddel. Fradrag and tax % come from your skattekort.</p>
-      <p class="hint" style="opacity:.7">Version 2026-12-18f</p>
+      <p class="hint" style="opacity:.7">Version 2026-12-18g</p>
     </details>
   </div>
 </section>
@@ -2175,6 +2307,35 @@ if (typeof module !== 'undefined') module.exports = PE;
   const C = window.Capacitor;
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   document.documentElement.classList.add('native');
+
+  // ── iPhone layout: tab bar with icons at the bottom, large titles ──
+  const ICONS = {
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+    shifts: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg>',
+    extra: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V12M10 20V6M15 20v-9M20 20V9"/></svg>',
+    pay: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></svg>',
+  };
+  const TITLES = { cal: 'Converter', shifts: 'Shifts', extra: 'Extra work', pay: 'Payslip' };
+  document.querySelectorAll('.tab').forEach(b => {
+    const k = b.dataset.tab;
+    b.innerHTML = `${ICONS[k] || ''}<span>${TITLES[k] || b.textContent}</span>`;
+    const panel = document.getElementById('tab-' + k);
+    if (panel) panel.insertAdjacentHTML('afterbegin', `<h1 class="nat-title">${TITLES[k]}</h1>`);
+  });
+  const chipTxt = { extra: 'Extra shift', take: 'Swap in', give: 'Swap out' };
+  document.querySelectorAll('#lg-type .chip').forEach(c => { if (chipTxt[c.dataset.v]) c.textContent = chipTxt[c.dataset.v]; });
+  const intro = document.querySelector('#tab-cal .tab-intro');
+  if (intro) intro.textContent = 'Put your roster in your phone\'s calendar.';
+  const dz = document.querySelector('#dropzone .label'), dzs = document.querySelector('#dropzone .sublabel');
+  if (dz) dz.textContent = 'Choose roster file'; if (dzs) dzs.textContent = 'From Files, Mail or Outlook';
+
+  // friendlier dates in the calendar list: "Thu 1 Oct"
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const prettify = () => document.querySelectorAll('#previewContent tbody tr td:first-child').forEach(td => {
+    const m = td.textContent.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return;
+    const d = new Date(+m[1], +m[2] - 1, +m[3]); td.textContent = `${WD[d.getDay()]} ${+m[3]} ${MON[+m[2] - 1]}`;
+  });
+  new MutationObserver(prettify).observe(document.getElementById('previewContent'), { childList: true, subtree: true });
   const plugin = n => (C.registerPlugin ? C.registerPlugin(n) : C.Plugins[n]);
   const Cal = plugin('CapacitorCalendar'), FS = plugin('Filesystem'), Share = plugin('Share');
   const get = (k, d) => { try { const v = localStorage.getItem('ib.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
