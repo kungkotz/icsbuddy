@@ -1599,7 +1599,14 @@ const PE = (() => {
     if (actRaw && isPayroll(actRaw)) { const p = parsePayroll(actRaw); A = { key: p.key, days: p.act }; if (!origRaw || isPayroll(origRaw)) O = { key: p.key, days: p.orig }; }
     key = key || (A && A.key) || O.key;
     const source = A ? 'roster' : 'log';
-    const actDays = A ? A.days : applyLog(O.days, log, key);
+    // Logged shifts that aren't on the roster yet still count: they're added on top of it
+    const onRoster = s => {
+      const d = dayInfo(A.days[s.date]);
+      if (s.type === 'give') return d.byt;
+      if (!s.start || !s.end) return true;
+      return sub([iv(s.start.replace(':','') + '-' + s.end.replace(':',''))], d.main).length === 0;
+    };
+    const actDays = A ? applyLog(A.days, log.filter(x => x.date.startsWith(key) && !onRoster(x)), key) : applyLog(O.days, log, key);
     const [y, m] = key.split('-').map(Number);
     const nDays = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const T = { ot1: 0, ot2: 0, bytIn: 0, bytOut: 0, sat: 0, sun: 0, night: 0, lva: 0, sva: 0, ket: 0, adm: 0, worked: 0 };
