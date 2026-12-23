@@ -233,6 +233,12 @@
   .fld input:focus, .fld select:focus, .more textarea:focus { outline: none; border-color: var(--accent); }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
   .chip { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 999px; padding: 8px 14px; font-family: var(--num); font-size: 0.82rem; cursor: pointer; }
+  .ot-pick { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .ot-pick[hidden] { display: none; }
+  .ot-pick .chips { margin-top: 0; }
+  .ot-label { font-family: var(--num); font-size: 0.82rem; color: var(--muted); }
+  html.native .ot-pick .chips { grid-template-columns: repeat(3, 1fr); flex: 1; }
+  html.native .ot-label { font-family: var(--sans); font-size: 15px; color: var(--ios-text); }
   .chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-weight: 600; }
   .lg-preview { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); font-family: var(--num); font-size: 0.85rem; line-height: 1.5; min-height: 20px; }
   .lg-preview b { font-weight: 700; }
@@ -252,6 +258,7 @@
   .lg-row .meta { grid-column: 1; font-size: 0.75rem; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .lg-row .acts { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 6px; }
   .icon-btn { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 7px; padding: 7px 10px; cursor: pointer; font-size: 0.8rem; font-family: var(--num); }
+  .ot-toggle { cursor: pointer; }
   .icon-btn:hover { border-color: var(--accent); }
   .icon-btn.danger.armed { border-color: #f76363; color: #f76363; }
   .ok { color: var(--success); } .warn { color: #d9912a; } .bad { color: #f76363; }
@@ -558,6 +565,14 @@
       <button type="button" class="chip on" data-v="extra">Extra shift</button>
       <button type="button" class="chip" data-v="take">Swap: I take</button>
       <button type="button" class="chip" data-v="give">Swap: I give away</button>
+    </div>
+    <div class="ot-pick" id="lg-ot-wrap">
+      <span class="ot-label">Pay as</span>
+      <div class="chips" id="lg-ot">
+        <button type="button" class="chip on" data-v="">Auto</button>
+        <button type="button" class="chip" data-v="ot1">OT1</button>
+        <button type="button" class="chip" data-v="ot2">OT2</button>
+      </div>
     </div>
     <div class="form-grid" style="margin-top:10px">
       <label class="fld" id="lg-code-wrap" hidden>Colleague code<input type="text" id="lg-code" maxlength="4" placeholder="e.g. MAH" autocapitalize="characters"></label>
@@ -1572,7 +1587,7 @@ const PE = (() => {
       const d = days[s.date] = days[s.date] || { lines: [[]] };
       if (s.type === 'give') { d.lines = [['Byt'], [`Byt/${s.code || 'XXX'}/`]]; continue; }
       if (s.type === 'take') { d.lines[0] = ['Byt', t, ...d.lines[0].filter(x => !SHIFT.test(x))]; d.lines.push([`Byt/${s.code || 'XXX'}/`, t]); continue; }
-      d.lines[0] = [...d.lines[0], t];
+      d.lines[0] = [...d.lines[0], t, ...(s.ot === 'ot2' && !d.lines[0].some(x => /^fridag$/i.test(x)) ? ['Fridag'] : [])];
     }
     return days;
   }
@@ -1738,13 +1753,19 @@ if (typeof module !== 'undefined') module.exports = PE;
   }
 
   // ── shift log ──
-  let lgType = 'extra';
+  let lgType = 'extra', lgOt = '';
+  document.querySelectorAll('#lg-ot .chip').forEach(c => c.addEventListener('click', () => {
+    lgOt = c.dataset.v;
+    document.querySelectorAll('#lg-ot .chip').forEach(x => x.classList.toggle('on', x === c));
+    renderPreview();
+  }));
   const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
   $('lg-date').value = tomorrow(); $('lg-enddate').value = tomorrow();
   document.querySelectorAll('#lg-type .chip').forEach(c => c.addEventListener('click', () => {
     lgType = c.dataset.v;
     document.querySelectorAll('#lg-type .chip').forEach(x => x.classList.toggle('on', x === c));
     $('lg-code-wrap').hidden = lgType === 'extra';
+    $('lg-ot-wrap').hidden = lgType !== 'extra';
     if (lgType === 'give') prefillPlanned();
     renderPreview();
   }));
@@ -1805,9 +1826,13 @@ if (typeof module !== 'undefined') module.exports = PE;
       r = { label: `Swap out · −${h(out)}${s.code ? ' · ' + s.code : ''}`, base: -out * rates.hourly, sup: supp(list, -1), known: !!d, cls: 'shift' };
     } else if (s.type === 'take') {
       r = { label: `Swap in · ${h(len)}${s.code ? ' · ' + s.code : ''}`, base: len * rates.hourly, sup: supp([iv]), known: true, cls: 'shift' };
+    } else if (s.ot === 'ot1' || s.ot === 'ot2') {
+      // you said what it is: OT2 pays the whole shift, OT1 the hours beyond your planned shift
+      const hrsPaid = s.ot === 'ot2' || !d ? len : PE.hrs(PE.sub([iv], d.main));
+      const list = s.ot === 'ot2' || !d ? [iv] : PE.sub([iv], d.main);
+      r = { label: `${h(hrsPaid)} ${s.ot.toUpperCase()} · set by you`, base: hrsPaid * rates[s.ot], sup: supp(list), known: true, cls: s.ot };
     } else if (!d) {
-      const sp = supp([iv]);
-      return { label: `${h(len)} OT1 or OT2`, amount: null, payMonth, known: false, len, sup: sp };
+      r = { label: `${h(len)} OT1 · guess`, base: len * rates.ot1, sup: supp([iv]), known: false, guess: true, cls: 'ot1' };
     } else if (d.fridag) {
       r = { label: `Fridag · ${h(len)} OT2`, base: len * rates.ot2, sup: supp([iv]), known: true, cls: 'ot2' };
     } else {
@@ -1824,7 +1849,7 @@ if (typeof module !== 'undefined') module.exports = PE;
 
   function current() {
     return { id: Date.now().toString(36), date: $('lg-date').value, endDate: $('lg-enddate').value || $('lg-date').value, start: $('lg-start').value, end: $('lg-end').value,
-      type: lgType, code: ($('lg-code').value || '').trim().toUpperCase(), note: $('lg-note').value.trim(), created: new Date().toISOString() };
+      type: lgType, ot: lgType === 'extra' ? lgOt : '', code: ($('lg-code').value || '').trim().toUpperCase(), note: $('lg-note').value.trim(), created: new Date().toISOString() };
   }
   function renderPreview() {
     const s = current(), el = $('lg-preview');
@@ -1833,12 +1858,13 @@ if (typeof module !== 'undefined') module.exports = PE;
     if (tp) { el.innerHTML = `<span class="bad">${tp}</span>`; return; }
     const c = classify(s);
     const night = s.endDate && s.endDate !== s.date ? `<span class="hint" style="display:block;margin:0 0 4px">Overnight: ends ${dayLabel(s.endDate)} at ${esc(s.end)}</span>` : '';
-    if (c.amount == null) {
+    if (c.guess) {
       const mName = PE.monthName(s.date.slice(0, 7)), mOnly = mName.split(' ')[0];
       const have = Object.keys(rosters).sort().map(k => PE.monthName(k).split(' ')[0]);
-      el.innerHTML = night + `<b>${esc(c.label)}</b> · ≈ ${kr(c.len * rates.ot1 + c.sup.kr)}–${kr(c.len * rates.ot2 + c.sup.kr)} kr on the <b>${esc(c.payMonth)}</b> payslip${suppTxt(c.sup) ? `<br><span class="hint" style="margin:0">Includes supplements: ${esc(suppTxt(c.sup))}</span>` : ''}
-        <div class="up-row" style="margin-top:10px"><div><div class="t">Add your ${esc(mOnly)} roster</div>
-        <div class="d">This shift is in ${esc(mName)}${have.length ? `, and I only have ${esc(have.join(' and '))}` : ''}. With it I can tell if the day is a Fridag (OT2) or a free day (OT1).</div></div>
+      el.innerHTML = night + `<b>${esc(c.label)}</b> · ≈ ${kr(c.amount)} kr on the <b>${esc(c.payMonth)}</b> payslip${suppTxt(c.sup) ? `<br><span class="hint" style="margin:0">Includes supplements: ${esc(suppTxt(c.sup))}</span>` : ''}
+        <br><span class="hint" style="margin:0">Counted as OT1. If that day is a Fridag, pick <b>OT2</b> under Pay as.</span>
+        <div class="up-row" style="margin-top:10px"><div><div class="t">Or add your ${esc(mOnly)} roster</div>
+        <div class="d">Then I can see for myself if ${esc(dayLabel(s.date))} is a Fridag${have.length ? ` (I only have ${esc(have.join(' and '))})` : ''}.</div></div>
         <label class="up-btn">Upload<input type="file" accept=".txt,.rtf,.doc" id="lg-up"></label></div>`;
       $('lg-up').addEventListener('change', () => {
         const f = $('lg-up').files[0]; if (!f) return;
@@ -1878,7 +1904,7 @@ if (typeof module !== 'undefined') module.exports = PE;
   function shiftTag(s) {
     if (s.type === 'take') return `Byt${s.code ? ' ' + s.code : ''}`;
     const c = classify(s);
-    return c.cls === 'ot2' ? 'OT2' : c.cls === 'ot1' ? 'OT1' : 'OT1/OT2';
+    return c.cls === 'ot2' ? 'OT2' : 'OT1';
   }
   function spanLabel(s) {
     if (!s.start) return dayLabel(s.date);
@@ -1902,7 +1928,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     for (const s of log) (by[s.date.slice(0, 7)] = by[s.date.slice(0, 7)] || []).push(s);
     el.innerHTML = Object.keys(by).sort().reverse().map(k => {
       const items = by[k];
-      const cs = items.map(classify), unknown = cs.some(c => c.amount == null);
+      const cs = items.map(classify), unknown = false;
       const total = cs.reduce((a, c) => a + (c.amount || 0), 0);
       const pm = esc(PE.monthName(PE.shiftKey(k, 1)).split(' ')[0]);
       const sum = unknown ? `add the original roster to see the ${pm} pay` : `≈ ${kr(total)} kr on ${pm} payslip`;
@@ -1911,11 +1937,17 @@ if (typeof module !== 'undefined') module.exports = PE;
           const c = classify(s), on = onRoster(s);
           const status = on == null ? '' : on ? '<span class="ok">✓ on roster</span>' : '<span class="warn">not on roster yet</span>';
           const typ = '';
-          return `<div class="lg-row"><div class="when">${esc(spanLabel(s))} <span class="badge badge-${c.cls || 'shift'}">${esc(c.label)}</span></div>
+          return `<div class="lg-row"><div class="when">${esc(spanLabel(s))} <span class="badge badge-${c.cls || 'shift'}${s.type === 'extra' ? ' ot-toggle" data-ot="' + s.id + '" title="Tap to change OT1 / OT2' : ''}">${esc(c.label)}${s.type === 'extra' ? ' ⌄' : ''}</span></div>
             <div class="meta">${c.amount != null ? `<span>${c.amount < 0 ? '−' : '≈ '}${kr(Math.abs(c.amount))} kr</span>` : ''}${suppTxt(c.sup) ? `<span>· incl. ${esc(suppTxt(c.sup))}</span>` : ''}${s.note ? `<span>· ${esc(s.note)}</span>` : ''} ${status}</div>
             <div class="acts">${s.type !== 'give' ? `<button class="icon-btn" data-cal="${s.id}" title="Add to calendar">📅</button>` : ''}<button class="icon-btn danger" data-del="${s.id}" title="Delete">✕</button></div></div>`;
         }).join('');
     }).join('');
+    el.querySelectorAll('[data-ot]').forEach(b => b.addEventListener('click', () => {
+      const s = log.find(x => x.id === b.dataset.ot); if (!s) return;
+      s.ot = s.ot === 'ot1' ? 'ot2' : s.ot === 'ot2' ? '' : 'ot1';
+      store.set('log', log); renderLog();
+      if (window.PBNative && s.calId) downloadShift(s);   // keep the calendar title in step
+    }));
     el.querySelectorAll('[data-cal]').forEach(b => b.addEventListener('click', () => downloadShift(log.find(x => x.id === b.dataset.cal))));
     el.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
       if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Delete?'; setTimeout(() => { b.classList.remove('armed'); b.textContent = '✕'; }, 3000); return; }
@@ -2285,6 +2317,7 @@ if (typeof module !== 'undefined') module.exports = PE;
   $('lg-clear').addEventListener('click', () => {
     $('lg-date').value = tomorrow(); $('lg-enddate').value = tomorrow(); $('lg-start').value = ''; $('lg-end').value = ''; $('lg-code').value = ''; $('lg-note').value = '';
     document.querySelector('#lg-type .chip[data-v="extra"]').click();
+    document.querySelector('#lg-ot .chip[data-v=""]').click();
     $('lg-status').className = 'status'; renderPreview();
   });
   twoTap($('lg-clear-all'), 'Tap again to delete all', () => { if (window.PBNative) log.forEach(x => x.calId && window.PBNative.removeEvent(x.calId)); log = []; store.set('log', log); renderLog(); });
@@ -2433,7 +2466,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     async addShift(s) {
       await fillCalendars();
       if (s.calId) await removeEvent(s.calId);
-      const what = s.tag || (s.type === 'take' ? `Byt${s.code ? ' ' + s.code : ''}` : 'OT1/OT2');
+      const what = s.tag || (s.type === 'take' ? `Byt${s.code ? ' ' + s.code : ''}` : 'OT1');
       return addEvent({ title: `${s.start.replace(':','')}-${s.end.replace(':','')} (${what})`, start: at(s.date, s.start),
         end: at(s.endDate || (s.end <= s.start ? addDays(s.date, 1) : s.date), s.end), note: s.note });
     },
