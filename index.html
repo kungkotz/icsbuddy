@@ -1874,6 +1874,12 @@ if (typeof module !== 'undefined') module.exports = PE;
   $('lg-save').addEventListener('click', () => addLog(false));
   $('lg-save-cal').addEventListener('click', () => addLog(true));
 
+  // Calendar title tag: OT1 / OT2 for extra hours, Byt for swaps, OT1/OT2 if the roster isn't known yet
+  function shiftTag(s) {
+    if (s.type === 'take') return `Byt${s.code ? ' ' + s.code : ''}`;
+    const c = classify(s);
+    return c.cls === 'ot2' ? 'OT2' : c.cls === 'ot1' ? 'OT1' : 'OT1/OT2';
+  }
   function spanLabel(s) {
     if (!s.start) return dayLabel(s.date);
     const ed = s.endDate || (s.end && s.end <= s.start ? addDays(s.date, 1) : s.date);
@@ -1923,7 +1929,7 @@ if (typeof module !== 'undefined') module.exports = PE;
   function downloadShift(s) {
     if (!s || !s.start || !s.end) return;
     if (window.PBNative) {               // iPhone app: straight into the calendar
-      window.PBNative.addShift(s).then(id => {
+      window.PBNative.addShift({ ...s, tag: shiftTag(s) }).then(id => {
         s.calId = id; store.set('log', log); renderLog();
         const st = $('lg-status'); st.className = 'status success show'; st.textContent = `✓ ${spanLabel(s)} is in your calendar.`;
       }).catch(e => { const st = $('lg-status'); st.className = 'status error show'; st.textContent = e.message || String(e); });
@@ -1933,7 +1939,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     const endDate = b >= 1440 ? addDays(s.date, 1) : s.date;
     const stamp = (iso, m) => iso.replace(/-/g, '') + 'T' + String(Math.floor(m % 1440 / 60)).padStart(2,'0') + String(m % 60).padStart(2,'0') + '00';
     const now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-    const what = s.type === 'take' ? `Byt${s.code ? ' ' + s.code : ''}` : 'Extra';
+    const what = shiftTag(s);
     const ascii = t => String(t).replace(/[æÆ]/g,'ae').replace(/[øØ]/g,'oe').replace(/[åÅ]/g,'aa').replace(/[^\x20-\x7E]/g,'').replace(/[\\;,]/g, m => '\\' + m);
     const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Schedule//ICS shift//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
       `UID:log-${s.date.replace(/-/g,'')}-${s.start.replace(':','')}${s.end.replace(':','')}@kungkotz.ics`, `DTSTAMP:${now}`,
@@ -2427,7 +2433,7 @@ if (typeof module !== 'undefined') module.exports = PE;
     async addShift(s) {
       await fillCalendars();
       if (s.calId) await removeEvent(s.calId);
-      const what = s.type === 'take' ? `Byt${s.code ? ' ' + s.code : ''}` : 'Extra';
+      const what = s.tag || (s.type === 'take' ? `Byt${s.code ? ' ' + s.code : ''}` : 'OT1/OT2');
       return addEvent({ title: `${s.start.replace(':','')}-${s.end.replace(':','')} (${what})`, start: at(s.date, s.start),
         end: at(s.endDate || (s.end <= s.start ? addDays(s.date, 1) : s.date), s.end), note: s.note });
     },
